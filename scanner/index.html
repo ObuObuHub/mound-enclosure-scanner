@@ -47,6 +47,12 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 .leaflet-container .leaflet-control-attribution { font-size: 11px; }
 .leaflet-container img.leaflet-tile { width: 257px !important; height: 257px !important; mix-blend-mode: normal; }        /* tiles overlap by a pixel: no lines between them at any zoom */
 .leaflet-bottom.leaflet-left { right: var(--aside); }
+.leaflet-zones-pane { mix-blend-mode: multiply; opacity: .6; }
+.covered .leaflet-tile-pane img { filter: grayscale(1); }        /* the green of the woods would change the colours that lie on it */
+#key { display: grid; gap: 2px; padding: 8px 12px 9px; border-radius: 4px; background: #fff; box-shadow: 0 1px 5px rgba(31,40,45,.4); font-size: 14px; line-height: 1.3; cursor: default; }
+#key b { font-weight: 600; }
+#key i { display: inline-block; width: 18px; height: 11px; margin-right: 8px; opacity: .6; }
+@media (max-height: 479px) { #key { grid: repeat(4, auto) / auto-flow; column-gap: 18px; } }
 .leaflet-control-attribution .brief, .phone .leaflet-control-attribution:not(.all) .full { display: none; }
 .phone .leaflet-control-attribution:not(.all) .brief { display: inline; }
 .phone .leaflet-control-attribution:not(.all)::after { content: ' …'; }
@@ -297,7 +303,7 @@ const MODE = GIVEN.mode, NOTEBOOK = MODE === 'colab', ALONE = MODE === 'file';
 const TEXT = {
   locale: 'en-GB', title: 'Mound and enclosure scanner', place: 'Village, town or coordinates', find: 'Search', size: 'Size of the area', km: '{k} km', commune: 'Commune', scan: 'Scan', stop: 'Stop', stopping: 'Stopping', resume: 'Continue', again: 'Try again', fresh: 'New scan', open: 'Open the map',
   own: 'Scan my own terrain model', earlier: 'Earlier scans', forget: 'Delete', studies: 'Studies:',
-  kinds: {mounds: 'Mounds', enclosures: 'Enclosures'}, counted: {mounds: ['{n} mound', '{n} mounds'], enclosures: ['{n} enclosure', '{n} enclosures']}, too: {mounds: 'Search for mounds too', enclosures: 'Search for enclosures too'}, square: '{k} × {k} km', cover: '{a} km²', whole: 'whole commune', lidar: 'LiDAR\u00a0{a}', cell: '{a}\u00a0m', cells: '{a}\u00a0m, in places {b}\u00a0m',
+  kinds: {mounds: 'Mounds', enclosures: 'Enclosures'}, counted: {mounds: ['{n} mound', '{n} mounds'], enclosures: ['{n} enclosure', '{n} enclosures']}, too: {mounds: 'Search for mounds too', enclosures: 'Search for enclosures too'}, square: '{k} × {k} km', cover: '{a} km²', whole: 'whole commune', fine: 'LiDAR resolution', lidar: 'LiDAR\u00a0{a}', cell: '{a}\u00a0m', cells: '{a}\u00a0m, in places {b}\u00a0m',
   under: 'less than a minute', minutes: 'about {m} min', hours: 'about {h} hours', left: '{time} left', here: 'Selected area', steps: {terrain: 'Reading the terrain', mounds: 'Searching for mounds', enclosures: 'Searching for enclosures'}, loading: 'Loading the scanner', making: 'Preparing the map',
   views: {map: 'Map', relief: 'Relief', satellite: 'Satellite', old: 'Military map', solid: '3D'}, curtain: 'Compare with the relief', ran: 'RAN sites', ranFull: 'National Archaeological Record of Romania', ruler: 'Measure a distance', metres: '{d} m', kilometres: '{d} km',
   download: 'Download', files: {xlsx: 'Excel table', kml: 'Google Earth (KML)', gpx: 'GPS (GPX)', geojson: 'QGIS (GeoJSON)', tif: 'Terrain (GeoTIFF)', html: 'This page'},
@@ -385,8 +391,8 @@ const TILES = {
   satellite: {brief: 'Powered by Esri', credit: 'Powered by Esri. Imagery: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, GIS User Community', linked: 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> (<a href="https://www.esri.com/content/dam/esrisites/en-us/media/legal/platform/platform-legal.pdf" target="_blank" rel="noopener">terms</a>) | Imagery: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, GIS User Community', deepest: 18, side: 256, address: (z, x, y) => `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=AAPTa3HCCfez1P9HX3X8PmYoFFA..9AvSjnD897b-A8wNa36fgbOF27uH_BwZ9ssvKvZgGxy7eZGXpEwby1D3vT4IN4S157ijZaC_7or1VPgSBN5zQ9yIDKXF-9O7_JLR2hkGB7CwuF56MYFuHVLK9SBSujotxRYPjvUUd26C1glXQV0zJuCrNKzutwOs39WJnJ6Hj_5QmgkLKQsGmR90t10NUIDQiHh_JXE0eBuk5pMcbcJBwtbCjzHwgovsiJK8V20ogJQIx7anmdYWWQY.AT1_w5FQCIZX`},
   old: {brief: 'geo-spatial.org, CC BY-SA', credit: 'Planuri Directoare de Tragere 1:20,000, 1916–1959: geo-spatial.org (eHarta), CC BY-SA', deepest: 16, side: 256, address: (z, x, y) => `https://services.geo-spatial.org/geoserver/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=eharta:mozaic_planuri_tragere_20k&STYLE=&TILEMATRIXSET=EPSG:900913&TILEMATRIX=EPSG:900913:${z}&TILEROW=${y}&TILECOL=${x}&FORMAT=image/jpeg`}
 };
-const map = L.map('map', {zoomControl: false, doubleClickZoom: false, maxZoom: 20, zoomSnap: .25, attributionControl: false, maxBoundsViscosity: 1}).fitBounds([[43.6, 20.2], [48.3, 29.8]], {paddingBottomRight: [aside(), 0]});
-[['over', 250], ['relief', 300], ['sites', 420]].forEach(([name, z]) => { map.createPane(name).style.zIndex = z; });
+const ROMANIA = [[43.6, 20.2], [48.3, 29.8]], map = L.map('map', {zoomControl: false, doubleClickZoom: false, maxZoom: 20, zoomSnap: .25, attributionControl: false, maxBoundsViscosity: 1}).fitBounds(ROMANIA, {paddingBottomRight: [aside(), 0]});
+[['zones', 240], ['over', 250], ['relief', 300], ['sites', 420]].forEach(([name, z]) => { map.createPane(name).style.zIndex = z; });
 const sources = (full, brief) => `<span class="full">${full}</span><span class="brief">${brief}</span>`;
 // what a map shows and how large; on a phone the source in brief, until it is touched
 function signed(m) {
@@ -405,6 +411,18 @@ const Streets = L.TileLayer.extend({createTile(at, done) {
 if (location.protocol !== 'file:') new Streets('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: sources('© OpenStreetMap contributors', '© OpenStreetMap'), maxZoom: 20, maxNativeZoom: 19}).addTo(map);
 const web = t => new (L.TileLayer.extend({getTileUrl(c) { return t.address(this._getZoomForUrl(), c.x, c.y); }}))('', {pane: 'over', attribution: sources(t.linked || t.credit, t.brief), maxZoom: 20, tileSize: t.side, zoomOffset: 1 - t.side / 256, maxNativeZoom: t.deepest + t.side / 256 - 1});
 const over = {satellite: web(TILES.satellite), old: web(TILES.old)}, frames = L.layerGroup().addTo(map), marks = L.layerGroup().addTo(map), rings = L.layerGroup().addTo(map);
+// how fine the terrain model is, over the whole country: shown while the ground is being chosen, on a map with room for its key; closer, the words beside the map tell it
+const roomy = () => map.getSize().y > (phone() ? 420 : 280);
+const FINE = [['0.5', '#27408b'], ['1', '#1f7a8c'], ['1+5', '#3fa07c'], ['2+5', '#9cc653'], ['3', '#e6cf4a'], ['5', '#e9b98f']], key = L.control({position: 'bottomleft'});
+const zones = L.geoJSON(null, {pane: 'zones', renderer: L.svg({pane: 'zones', padding: 1}), interactive: false, style: f => ({stroke: false, fillColor: new Map(FINE).get(f.properties.lidar), fillOpacity: 1})});
+key.onAdd = () => { const box = el('div', {id: 'key'}, el('b', {}, TEXT.fine), ...FINE.map(([c, ink]) => el('span', {}, el('i', {style: 'background:' + ink}), resolution(c)))); L.DomEvent.disableClickPropagation(box); return box; };
+function tint() {
+  const on = choosing() && view === 'relief' && map.getZoom() < 11 && roomy() && zones.getLayers().length > 0;
+  if (on !== map.hasLayer(zones)) on ? (zones.addTo(map), key.addTo(map)) : (zones.remove(), key.remove());
+  $('map').classList.toggle('covered', on);
+}
+map.on('zoomend resize', tint);
+if (!ALONE) (async () => GIVEN.zones || (await fetch('resolution.geojson')).json())().then(d => { zones.addData(d); tint(); }, e => console.error(e));
 // a picture whose server does not answer is said to be missing
 function missed(layer, note) {
   let came = false;
@@ -421,7 +439,7 @@ let view = 'relief', drape = 'relief', closer = 0, stage = null, scan = null, cu
 function dress() {
   Object.entries(over).forEach(([k, l]) => k === view && room !== 'place' ? l.addTo(map) : l.remove());
   [...$('views').children].forEach(b => { b.hidden = room === 'place' && b.dataset.name === 'old'; b.setAttribute('aria-checked', b.dataset.name === (room === 'place' ? drape : view)); });       // on the ground in 3D the military map cannot be read
-  part();
+  part(); tint();
 }
 function wear(name) {
   if (room === 'place') { drape = name; if (stage) stage.wear(name); return dress(); }
@@ -432,6 +450,11 @@ function wear(name) {
   dress();
 }
 $('views').append(...['relief', ...ALONE ? [] : ['satellite'], 'old'].map(k => button(() => wear(k), {role: 'radio', 'data-name': k}, TEXT.views[k])));
+// the whole country; on a phone between the search and the key
+function country() {
+  guided = true; map.fitBounds(ROMANIA, {animate: false, ...phone() && roomy() ? {paddingTopLeft: [0, 60], paddingBottomRight: [0, 200]} : {paddingBottomRight: [aside(), 0]}}); guided = false;
+  inView = country;
+}
 // an area comes in sight, or with `fill` as large as the map allows
 function see(rings, maxZoom, fill = false) {
   const b = L.latLngBounds(rings.flat()), [a, z] = [b.getNorthWest(), b.getSouthEast()].map(q => map.latLngToContainerPoint(q)), {x, y} = map.getSize().subtract([aside(), 0]), inside = a.x > 0 && a.y > 0 && z.x < x && z.y < y && x < 4 * (z.x - a.x);
@@ -1138,7 +1161,8 @@ $('more').append(button(() => picker.click(), {class: 'link'}, TEXT.own), picker
 $('views').firstChild.textContent = TEXT.views.map;
 wear('relief');
 if (ALONE) { const s = put({id: 'here', ...GIVEN.scan}); if (!s.romania) $('views').hidden = true; turn(s); }
-else before() ? back(before()) : first();
+else if (before()) back(before());
+else { first(); country(); }
 })();
 </script>
 </body>

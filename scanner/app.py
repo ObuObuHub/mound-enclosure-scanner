@@ -78,7 +78,7 @@ class App:
             shutil.rmtree(f, ignore_errors=True)
 
     def setup(self, mode):
-        return {"mode": mode, "slow": self.device == "cpu"}
+        return {"mode": mode, "slow": self.device == "cpu", "zones": shaded.zones()}
 
     def answer(self, name, args):
         try:

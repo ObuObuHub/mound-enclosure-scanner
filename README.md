@@ -30,9 +30,15 @@ published, and the page itself, which opens anywhere.
 | Learned from | 1,959 mounds of Denmark and south-west Romania | 363 enclosures of Poland, Germany, Czechia and Scotland |
 | Tested in | [*Detecting burial mounds in Romanian LiDAR*](https://github.com/ObuObuHub/tumulus-lidar-detector/blob/main/STUDY.md) | [*Detecting earthwork enclosures in LiDAR with few training examples*](https://github.com/ObuObuHub/enclosure-lidar-detector) |
 
-A signal is a place to check, not a site: only fieldwork confirms it. Of the mounds that still rise 1 m or more, the scanner finds about
-three in four where the LiDAR has 0.5 m, and about half where it has 5 m; the resolution is shown before each scan and beside each place.
-In south-west Romania, places near a mound used in training are judged by a version of the model that has not seen it.
+A signal is a place to check, not a site: only fieldwork confirms it. In south-west Romania, places near a mound used in training are
+judged by a version of the model that has not seen it.
+
+## LiDAR resolution
+
+![Resolution of the LiDAR terrain models across Romania](assets/figs/resolution.png)
+
+The scanner opens with this map and gives the resolution before each scan. The finer it is, the more is found: of the mounds that still
+rise 1 m or more, about three in four at 0.5 m and about half at 5 m.
 
 Outside the four counties whose heights are published (Dolj, Gorj, Mehedinți and Caraș-Severin) the relief is worked back from shaded
 pictures, so heights there are approximate, as a rule too low.
