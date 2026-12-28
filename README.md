@@ -6,14 +6,17 @@ Finds burial mounds and earthwork enclosures in airborne LiDAR, anywhere in Roma
 
 It runs in your browser, on a computer, a tablet or a phone, with nothing to install: choose a place, what to look for, and a square
 or a whole commune. What was found is shown on the relief, beside a satellite picture or the military map of 1916–1959. Each place
-opens in 3D, with a profile of the ground, its size and coordinates, and the registered site it belongs to, if there is one.
+opens in four views side by side, relief, satellite, military map and 3D, with a profile of the ground, its size and coordinates, and
+the registered site it belongs to, if there is one.
 
 *Download* gives an Excel table, points for Google Earth and GPS, GeoJSON for GIS, the terrain model (GeoTIFF) where its heights are
 published, and the page itself, which opens anywhere.
 
 *Scan my own terrain model* takes a GeoTIFF or an ASCII grid from any country, in any coordinate system, with cells of 5 m or finer.
 
-![A mound opened in the scanner](assets/figs/scanner.jpg)
+<sub>Or [in Google Colab](https://colab.research.google.com/github/ObuObuHub/mound-enclosure-scanner/blob/main/demo.ipynb).</sub>
+
+[![A mound in a page saved from the scanner](assets/figs/scanner.jpg)](https://obuobuhub.github.io/mound-enclosure-scanner/)
 
 ## What it looks for
 
@@ -41,8 +44,7 @@ pip install -r requirements.txt
 python -m scanner
 ```
 
-opens the scanner in your browser. Scans are kept in `~/lidar-scans`; terrain is downloaded as needed. It also runs
-[in Google Colab](https://colab.research.google.com/github/ObuObuHub/mound-enclosure-scanner/blob/main/demo.ipynb).
+opens the scanner in your browser. Scans are kept in `~/lidar-scans`; terrain is downloaded as needed.
 
 ## Data and credits
 

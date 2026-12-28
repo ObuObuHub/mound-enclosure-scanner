@@ -36,8 +36,13 @@ const register = address => new Promise((yes, no) => { const id = asked.size + 1
 // The scans stay in this browser (IndexedDB), file by file; Python finds them in its own folder. At first it is given only what the list
 // of earlier scans needs, the rest of a scan when it is asked for.
 const SCANS = '/scans/', NOTES = /(scan|name|own|paces)\.json$/, here = new Set();
-const store = new Promise((yes, no) => { const r = indexedDB.open('enclosure-scanner', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); });
-const kept = async (ask, mode = 'readonly') => { const s = (await store).transaction('files', mode).objectStore('files'); return new Promise((yes, no) => { const r = ask(s); r.onsuccess = () => yes(r.result); r.onerror = () => no(r.error); }); };
+const store = new Promise((yes, no) => {
+  const r = indexedDB.open('enclosure-scanner', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onerror = () => no(r.error);
+  r.onsuccess = () => { r.result.transaction('files').objectStore('files').count().onsuccess = () => yes(r.result); };
+  setTimeout(() => no(new Error('no answer')), 5000);                          // Safari holds it back while a page that was left is still at work on what it wrote
+});
+store.catch(() => {});
+const kept = async (ask, mode = 'readonly') => { const t = (await store).transaction('files', mode), r = ask(t.objectStore('files')); return new Promise((yes, no) => { t.oncomplete = () => yes(r.result); t.onabort = () => no(t.error || r.error); }); };
 const lost = e => console.warn('this browser does not keep the scans:', e), folder = (id, ending = '_') => IDBKeyRange.bound(id + ending, id + ending + '\uffff');       // '_model…': of the scanner for enclosures only
 async function restore(keys) {
   await Promise.all(keys.map(async key => {
@@ -45,7 +50,8 @@ async function restore(keys) {
     python.FS.mkdirTree(path.slice(0, path.lastIndexOf('/'))); python.FS.writeFile(path, f.data); python.FS.utime(path, f.when, f.when);
   }));
 }
-const keep = (path, data) => kept(s => s.put({data, when: Date.now()}, path.slice(SCANS.length)), 'readwrite').catch(lost);
+const writing = new Set(), written = async () => { await Promise.race([Promise.all(writing), wait(5000)]); writing.clear(); };
+const keep = (path, data) => { const w = kept(s => s.put({data, when: Date.now()}, path.slice(SCANS.length)), 'readwrite').catch(lost).then(() => writing.delete(w)); writing.add(w); };
 async function recall(id) { if (here.has(id)) return; here.add(id); try { await restore((await kept(s => s.getAllKeys(folder(id, '_scan')))).filter(k => !NOTES.test(k))); } catch (e) { lost(e); } }
 const forget = id => kept(s => s.delete(folder(id)), 'readwrite').catch(lost);
 
@@ -144,7 +150,7 @@ async function begin() {
   fs.mkdirTree('/home/scanner'); parts.forEach((b, i) => fs.writeFile('/home/scanner/' + FILES[i], b)); ENGINE.forEach((n, i) => fs.writeFile('/home/' + n, code[i])); fs.mkdirTree(SCANS);
   try { await restore((await kept(s => s.getAllKeys())).filter(k => NOTES.test(k))); } catch (e) { lost(e); }
   python.runPython('import sys; sys.path.insert(0, "/home")');
-  engine = python.pyimport('engine').begin({network, circles, rest, files, register, keep, recall, forget, open, piece: PIECE, cutting: share => tell('cutting', {share})});
+  engine = python.pyimport('engine').begin({network, circles, rest, files, register, keep, writing, written, recall, forget, open, piece: PIECE, cutting: share => tell('cutting', {share})});
   await step();
   tell('ready');
 }

@@ -290,7 +290,9 @@ function groundView({TEXT, fill, num, el, still, tiles, seen}) {
     else if (held.size === 1) old.pan ? slip(e.clientX - old.x, e.clientY - old.y) : move((e.clientX - old.x) * .4, (e.clientY - old.y) * .3);
   });
   ['pointerup', 'pointercancel'].forEach(k => canvas.addEventListener(k, e => held.delete(e.pointerId)));
-  canvas.addEventListener('wheel', e => { if (e.ctrlKey || big) { e.preventDefault(); closer(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015))); } }, {passive: false});
+  canvas.addEventListener('wheel', e => { e.preventDefault(); closer(Math.exp(-e.deltaY * (e.ctrlKey ? .01 : .0015))); }, {passive: false});
+  let apart = 1;                                               // Safari's own events for two fingers on a trackpad
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(k => canvas.addEventListener(k, e => { e.preventDefault(); const now = k === 'gesturechange' ? e.scale : 1; if (now !== 1 && !held.size) closer(now / apart); apart = now; }));
   canvas.addEventListener('dblclick', () => { zoom = 1; aim = [0, 0]; rise(); });
   canvas.addEventListener('keydown', e => { const k = {ArrowLeft: [-6, 0], ArrowRight: [6, 0], ArrowUp: [0, 4], ArrowDown: [0, -4]}[e.key]; if (k) { e.preventDefault(); move(...k); } else if (e.key === '+' || e.key === '-') closer(e.key === '+' ? 1.2 : 1 / 1.2); });
   function rise() {

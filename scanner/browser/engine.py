@@ -29,6 +29,8 @@ class Answers:
         self.page, self.ground = page, ground
 
     async def __call__(self, name, *about):
+        if self.page.writing.size:                  # what is ready is safe before the work goes on: the page may be left at any time
+            await self.page.written()
         return await getattr(self, "_" + name, self._network)(name, *about)
 
     async def _network(self, name, x):
@@ -37,6 +39,9 @@ class Answers:
             return _array(await self.page.network(name, numbers, to_js(list(x.shape))))
         finally:
             numbers.destroy()
+
+    async def _kept(self, _):
+        pass
 
     async def _circles(self, _, z, report):
         report = create_proxy(report)
@@ -257,7 +262,14 @@ def begin(page):
         self.state = "running"
         self.thread = asyncio.ensure_future(go(list(running)))
         running[:] = [self.thread]
-    scan.Scan.start, scan.keep, own.opened, scan.PIECE = start, keep, Unpacked, page.piece
+    finished = scan.Scan._scan
+
+    def safe(self, piece):
+        """What a piece holds is shown once it is safe in the browser."""
+        result = yield from finished(self, piece)
+        yield "kept",
+        return result
+    scan.Scan.start, scan.Scan._scan, scan.keep, own.opened, scan.PIECE = start, safe, keep, Unpacked, page.piece
     answer = Answers(page, None)
     made = Scanner({"mounds": Mounds(mounds, answer), "enclosures": Enclosures(enclosures, answer)}, "/cache", SCANS)
     made.tiles, made.page_side = Heights(where), page

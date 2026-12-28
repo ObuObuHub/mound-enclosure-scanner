@@ -12,8 +12,8 @@
 :root { --ink: #1f282d; --soft: #56626a; --line: #d3d8d8; --edge: #98a3a8; --shade: #f3f5f4; --relief: #dfe2e1; --bank: #bf451c; --ditch: #2f56ad; --alarm: #a3123a; --site: #7b1fa2; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; }
 html:has(#app.cell), body:has(#app.cell) { height: auto; }
-#app { position: fixed; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) 372px; color: var(--ink); background: #fff; font: 16px/1.4 "Barlow Semi Condensed", "Avenir Next Condensed", "Roboto Condensed", system-ui, sans-serif; }
-#app.cell { position: relative; height: 480px; grid-template-columns: minmax(0, 1fr) 340px; }
+#app { --aside: 0px; position: fixed; inset: 0; display: grid; grid: minmax(0, 1fr) / minmax(0, 1fr); color: var(--ink); background: #fff; font: 16px/1.4 "Barlow Semi Condensed", "Avenir Next Condensed", "Roboto Condensed", system-ui, sans-serif; }
+#app.cell { position: relative; height: 480px; }
 #app * { box-sizing: border-box; }
 #app p, #app h1, #app h2 { margin: 0; font: inherit; }
 #app h1, #app h2 { color: inherit; }
@@ -27,12 +27,13 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #app button.main { background: var(--bank); border-color: var(--bank); color: #fff; font-weight: 600; font-size: 19px; height: 50px; width: 100%; }
 #app button.link { border: 0; padding: 0; height: 36px; background: none; color: var(--ditch); font-weight: 400; text-decoration: underline; text-underline-offset: 2px; justify-self: start; }
 
-/* the map, or in its place one place opened large */
-#left { position: relative; min-height: 0; z-index: 0; }
+/* the map; on a large screen the panel lies on it, and with its margins covers this much of it */
+#app:not(.sheet, .folded) { --aside: 372px; }
+#left { position: relative; min-width: 0; min-height: 0; z-index: 0; }
 #map { position: absolute; inset: 0; background: var(--relief); font: inherit; z-index: 0; cursor: crosshair; }
-#top { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: 12px; z-index: 2; display: flex; justify-content: center; gap: 10px; pointer-events: none; }
+#top { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: calc(12px + var(--aside)); z-index: 2; display: flex; justify-content: center; gap: 10px; pointer-events: none; }
 #top > * { pointer-events: auto; box-shadow: 0 1px 5px rgba(31,40,45,.4); }
-#lost { position: absolute; top: calc(66px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 2; background: #fff; border-radius: 4px; padding: 8px 14px; white-space: nowrap; box-shadow: 0 1px 5px rgba(31,40,45,.4); }
+.lost { position: absolute; top: calc(66px + env(safe-area-inset-top)); left: calc((100% - var(--aside)) / 2); transform: translateX(-50%); z-index: 2; background: #fff; border-radius: 4px; padding: 8px 14px; white-space: nowrap; box-shadow: 0 1px 5px rgba(31,40,45,.4); }
 .phone #lost { top: calc(110px + env(safe-area-inset-top)); }
 #views { display: flex; border-radius: 22px; background: #fff; padding: 3px; }
 #app #views button { height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: none; }
@@ -44,7 +45,8 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #ran i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--edge); }
 #ran[aria-pressed=true] i { border-color: var(--site); background: var(--site); box-shadow: inset 0 0 0 1.5px #fff; }
 .leaflet-container .leaflet-control-attribution { font-size: 11px; }
-.leaflet-bottom.leaflet-left { right: 52px; }
+.leaflet-container img.leaflet-tile { width: 257px !important; height: 257px !important; mix-blend-mode: normal; }        /* tiles overlap by a pixel: no lines between them at any zoom */
+.leaflet-bottom.leaflet-left { right: var(--aside); }
 .leaflet-control-attribution .brief, .phone .leaflet-control-attribution:not(.all) .full { display: none; }
 .phone .leaflet-control-attribution:not(.all) .brief { display: inline; }
 .phone .leaflet-control-attribution:not(.all)::after { content: ' …'; }
@@ -70,14 +72,17 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 .dot i { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; border: 4px solid; box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 1.5px var(--ink); }
 
 /* across the scanned ground: the relief on its left, the satellite picture or the military map on its right */
-#curtain { position: absolute; width: 0; z-index: 1; pointer-events: none; touch-action: none; }
+#curtain { position: absolute; width: 0; z-index: 690; touch-action: none; cursor: ew-resize; }
 #curtain::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1.5px; width: 3px; background: #fff; box-shadow: 0 0 0 1px rgba(31,40,45,.55); }
-#curtain i { position: absolute; left: -22px; bottom: 24px; width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(31,40,45,.55), 0 1px 6px rgba(31,40,45,.5); display: grid; place-items: center; pointer-events: auto; touch-action: none; cursor: ew-resize; }
+#curtain::after { content: ""; position: absolute; top: 0; bottom: 0; left: -9px; width: 18px; }
+@media (pointer: coarse) { #curtain::after { left: -20px; width: 40px; } }
+#curtain i { position: absolute; left: -22px; top: calc(50% - 22px); width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(31,40,45,.55), 0 1px 6px rgba(31,40,45,.5); display: grid; place-items: center; }
 #app #curtain:focus-visible { outline: none; }
 #curtain:focus-visible i { outline: 3px solid var(--ditch); }
 
-/* the panel */
-#panel { display: flex; flex-direction: column; min-height: 0; min-width: 0; border-left: 1px solid var(--line); }
+/* the panel: on a large screen a card, as high as what it holds */
+#panel { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: #fff; z-index: 1; }
+#app:not(.sheet) #panel { position: absolute; right: 12px; top: 12px; width: 348px; max-height: calc(100% - 24px); border-radius: 8px; box-shadow: 0 2px 16px rgba(31,40,45,.45); }
 #find { display: flex; gap: 8px; padding: 14px 16px 0; }
 #find input { flex: 1; min-width: 0; padding: 0 12px; height: 44px; }
 #app #find button { height: 44px; padding: 0 14px; }
@@ -110,18 +115,23 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 .rows span { color: var(--soft); }
 #found { max-height: 300px; border-top: 1px solid var(--line); }
 #found span { text-align: right; }
-#earlier { flex: 1; padding: 0 16px 12px; }
+#earlier { padding: 0 16px 12px; }
 #earlier h2 { font-weight: 600; padding: 8px 0 4px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: #fff; }
 #earlier div { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
 #app #earlier button { border: 0; }
 #earlier span { white-space: nowrap; }
 #app #earlier .forget { flex: none; width: 36px; color: var(--soft); justify-content: center; }
-#more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 20px; padding: 0 16px 10px; margin-top: auto; }
+#more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 20px; padding: 0 16px 10px; }
 [data-room=find] #say { padding-bottom: 0; }
 #panel:has(#say > h1.app) #say { order: -1; }
-#result { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#result { display: flex; flex-direction: column; min-height: 0; }
 #head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px 16px 10px; }
-#head > div { flex: 1; min-width: 0; }
+#head > div { flex: 1; min-width: 0; position: relative; }
+#app #fold { display: block; height: auto; padding: 0; border: 0; font: inherit; text-align: left; white-space: normal; }
+#fold::after { content: ""; position: absolute; inset: 0; }
+#app #fold svg { display: inline; vertical-align: -1px; margin-left: 7px; color: var(--soft); }
+:is(.folded:not(.sheet), .sheet:not(.folded)) #fold svg { transform: rotate(180deg); }
+#app.folded :is(#sorts, #levels, #list) { display: none; }
 #files { position: relative; }
 #files summary { list-style: none; cursor: pointer; height: 40px; line-height: 38px; padding: 0 14px; border-radius: 4px; background: var(--bank); color: #fff; font-weight: 600; }
 #files summary::-webkit-details-marker { display: none; }
@@ -133,7 +143,8 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #notes:not(:empty) { padding-bottom: 12px; }
 #sorts { padding: 0 16px 8px; }
 #levels { padding: 0 16px 12px; border-bottom: 1px solid var(--line); }
-#list { overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; }
+#list { overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+#app:not(.sheet) #list { border-radius: 0 0 8px 8px; }
 #app .card { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 0 14px; align-items: center; width: 100%; height: auto; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; font-weight: 400; white-space: normal; }
 #app .card:hover { background: var(--shade); }
 .card canvas { width: 84px; height: 84px; display: block; border-radius: 3px; background: var(--relief); }
@@ -142,9 +153,23 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 .card span { color: var(--soft); display: block; }
 .card .known { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #none { padding: 20px 16px; font-size: 18px; font-weight: 600; }
+#app:not(.sheet) .card:last-child { border-bottom: 0; }
 
-/* one place */
-#place { overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; padding: 0 16px 20px; }
+/* a place: the same ground as relief, military map, satellite picture and in 3D, and beside them what is known of it */
+#app:not(.sheet)[data-room=place] { --aside: 0px; grid-template-columns: minmax(0, 1fr) 372px; }
+#app:not(.sheet)[data-room=place] #panel { position: static; width: auto; max-height: none; border-radius: 0; box-shadow: none; }
+[data-room=place] #left { display: grid; grid: repeat(2, minmax(0, 1fr)) / auto-flow minmax(0, 1fr); gap: 4px; }
+[data-room=place] #map { position: relative; inset: auto; }
+[data-views="3"] #map, [data-views="2"] :is(#map, #solid) { grid-row: span 2; }
+.view { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--shade); }
+.view .chart { position: absolute; inset: 0; background: var(--relief); font: inherit; z-index: 0; cursor: crosshair; }
+.caption { position: absolute; left: 10px; top: 10px; z-index: 1; height: 34px; line-height: 34px; padding: 0 14px; border-radius: 17px; background: #fff; font-weight: 500; box-shadow: 0 1px 5px rgba(31,40,45,.4); pointer-events: none; }
+#app:not([data-room=place]) :is(.view, .caption), [data-room=place]:not(.large) #top, [data-room=place] .leaflet-control-zoom { display: none; }
+.cross { pointer-events: none !important; }
+.cross::before, .cross::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 0 1px var(--ink); }
+.cross::before { left: -11px; top: -1px; width: 22px; height: 2px; }
+.cross::after { left: -1px; top: -11px; width: 2px; height: 22px; }
+#place { overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; padding: 0 16px 16px; }
 #place .title { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 10px 0; background: #fff; }
 #place h2 { flex: 1; min-width: 0; font-size: 20px; }
 #app #place .title button { width: 40px; padding: 0; border-color: transparent; }
@@ -154,42 +179,44 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #place dd { margin: 0; font-variant-numeric: tabular-nums; }
 #app #place dd .link { height: auto; padding: 0; }
 #app .copy { height: 24px; width: 28px; padding: 0; border: 0; background: none; vertical-align: -5px; color: var(--ditch); }
+.profile svg { display: block; width: 100%; }
+.profile text { font-size: 13px; fill: var(--soft); }
+#strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; margin-top: 16px; max-height: 236px; overflow-y: auto; }
+#app #strip button { height: auto; padding: 0; border: 0; display: grid; gap: 2px; font-size: 13px; line-height: 1.2; }
+#strip canvas { width: 100%; aspect-ratio: 1; border-radius: 3px; background: var(--relief); }
+#strip button[aria-current=true] canvas { outline: 3px solid var(--ink); outline-offset: -3px; }
 
-/* in 3D */
-#app .scene { position: relative; overflow: hidden; background: var(--shade); border-radius: 4px; }
-#app .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; }
+/* in 3D: beside the maps, or opened large in their place */
+#app .scene { position: absolute; inset: 0; overflow: hidden; background: var(--shade); }
+#app .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
 #app .scene canvas:active { cursor: grabbing; }
 #app .scene > b { position: absolute; transform: translate(-50%, -50%); pointer-events: none; font-weight: 600; }
 #app .scene > .side { font-size: 14px; font-weight: 400; color: var(--soft); }
 #app .scene .note { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); }
-#app .scene .times { position: absolute; left: 10px; bottom: 6px; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
-#app .scene .tools { position: absolute; right: 0; top: 0; }
-#app .scene .tools button { width: 44px; height: 44px; padding: 0; }
-#place .scene { aspect-ratio: 5 / 4; }
-#place .scene .tools button { background: none; border: 0; }
-#place .scene .keep, #place .scene .times input, #place .scene .credit { display: none; }
+#app .scene .times { position: absolute; left: 10px; bottom: 6px; display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+#app .scene .times input { width: 110px; height: auto; margin: 0; accent-color: var(--bank); cursor: pointer; }
+#app .scene .tools { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
+#app .scene .tools button { width: 34px; height: 34px; padding: 0; border-color: var(--line); }
 #app .scene .credit { position: absolute; right: 0; bottom: 0; font-size: 11px; padding: 0 5px; }
-#left .scene { position: absolute; inset: 0; z-index: 1; border-radius: 0; }
-#left .scene canvas { touch-action: none; height: calc(100% - 52px); }
-#left .scene .tools { left: 12px; right: auto; top: calc(12px + env(safe-area-inset-top)); display: flex; flex-direction: row-reverse; gap: 8px; }
-#left .scene .times { left: 0; right: 0; bottom: 0; height: 52px; display: flex; justify-content: center; align-items: center; gap: 12px; font-size: 16px; color: var(--ink); background: #fff; border-top: 1px solid var(--line); }
-#left .scene .times input { width: min(280px, 40%); height: auto; margin: 0; accent-color: var(--bank); cursor: pointer; }
-#left .scene .credit { bottom: 52px; }
-.profile svg { display: block; width: 100%; margin-top: 10px; }
-.profile text { font-size: 13px; fill: var(--soft); }
+#solid .credit { display: none; }
+#left > .scene { z-index: 1; }
+#app #left > .scene canvas { height: calc(100% - 52px); }
+#app #left > .scene .tools { left: 12px; right: auto; top: calc(12px + env(safe-area-inset-top)); flex-direction: row-reverse; gap: 8px; }
+#app #left > .scene .tools button { width: 44px; height: 44px; }
+#app #left > .scene .times { left: 0; right: 0; bottom: 0; height: 52px; justify-content: center; font-size: 16px; color: var(--ink); background: #fff; border-top: 1px solid var(--line); }
+#app #left > .scene .times input { width: min(280px, 40%); }
+#app #left > .scene .credit { bottom: 52px; }
 
 /* on a tablet held upright and on a phone the map takes the screen, and the panel rises from below only as high as what it holds */
 #app.sheet { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
-.sheet #panel { border: 0; box-shadow: 0 -1px 8px rgba(31,40,45,.25); z-index: 1; padding-bottom: env(safe-area-inset-bottom); max-height: 62vh; max-height: 62dvh; }
+.sheet #panel { box-shadow: 0 -1px 8px rgba(31,40,45,.25); padding-bottom: env(safe-area-inset-bottom); max-height: 62vh; max-height: 62dvh; }
 .sheet #find { position: absolute; left: 0; top: env(safe-area-inset-top); width: calc(100% - 296px); max-width: 480px; padding: 12px 0 0 12px; z-index: 3; }
 .sheet[data-room=find] #find { max-width: none; width: 100%; padding-right: 12px; }
 .sheet #find input, #app.sheet #find button { box-shadow: 0 1px 5px rgba(31,40,45,.4); border-color: #fff; }
 .sheet[data-room=choose] #top { justify-content: flex-end; }
-.sheet[data-room=result] #find { display: none; }
 .sheet .go { grid-template-columns: auto minmax(170px, 1fr); align-items: center; gap: 20px; }
-.sheet #earlier { flex: none; max-height: 26vh; }
+.sheet #earlier { max-height: 26vh; }
 .sheet #more { padding-top: 12px; }
-.sheet #result { flex: none; }
 .sheet #files div { top: auto; bottom: 46px; }
 .sheet #levels { border: 0; }
 .sheet .toggles { max-width: 420px; }
@@ -197,12 +224,11 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #app.sheet .card { flex: 0 0 min(336px, 88%); scroll-snap-align: start; border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
 #app.sheet .card.on { border-color: var(--ink); }
 .sheet #none { padding: 6px 0 10px; }
-.sheet #place { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); grid-template-rows: auto auto auto 1fr; column-gap: 20px; }
-.sheet #place > .title { grid-column: 1 / -1; }
-.sheet #place > :nth-child(2) { grid-row: 2 / 5; align-self: start; }
-.sheet #place > :nth-child(n + 3) { grid-column: 2; justify-self: start; }
-.sheet #place > .profile { justify-self: stretch; }
-.sheet .profile svg { margin-top: 0; }
+#app.sheet[data-room=place] { grid-template-rows: minmax(0, 62fr) minmax(0, 38fr); }
+.sheet[data-room=place] #panel { max-height: none; }
+.sheet #place { display: grid; grid-template-columns: minmax(0, 45fr) minmax(0, 55fr); align-content: start; column-gap: 20px; }
+.sheet #place > :is(.title, #strip) { grid-column: 1 / -1; }
+.sheet #place dl { margin-top: 0; }
 /* the phone */
 .phone #find { width: 100%; max-width: none; padding: 10px 10px 0; }
 .phone #top { flex-wrap: wrap; gap: 6px; }
@@ -221,15 +247,17 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 .phone .toggles { max-width: none; }
 #app.phone .toggles button { height: 34px; }
 .phone #list { padding: 0 12px 12px; scroll-padding: 0 12px; }
-#app.phone[data-room=place] { grid-template-rows: minmax(0, 36fr) minmax(0, 64fr); }
-.phone[data-room=place] #panel { max-height: none; }
 .phone #place { display: block; padding: 0 12px 16px; }
-.phone #place .scene { aspect-ratio: 4 / 3; }
-.phone .profile svg { margin-top: 10px; }
-.phone #left .scene .tools { top: calc(56px + env(safe-area-inset-top)); }
+.phone #place dl { margin-top: 14px; }
+.phone .caption { left: 6px; top: 6px; height: 28px; line-height: 28px; padding: 0 10px; font-size: 14px; }
+#app.phone #solid .tools { right: 6px; top: 6px; }
+#app.phone #solid :is(.keep, .times input) { display: none; }
+#app.phone #left > .scene .tools { top: calc(56px + env(safe-area-inset-top)); }
 /* one place opened large has the whole screen */
 #app.large[data-room] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-.large #panel, .large #curtain, #app.large #ran { display: none; }
+.large #panel, #app.large #ran { display: none; }
+.large :is(.view, .caption) { visibility: hidden; }
+.large #views:not(:has([data-name=satellite])) { display: none; }
 /* fingers bring the map closer by themselves */
 @media (pointer: coarse) { #app .leaflet-control-zoom { display: none; } }
 @media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
@@ -242,7 +270,7 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 <div id="app">
   <main id="left">
     <div id="map"></div>
-    <div id="lost" role="status" hidden></div>
+    <div id="lost" class="lost" role="status" hidden></div>
     <div id="top"><div id="views" role="radiogroup"></div><button id="ran" type="button" hidden></button></div>
     <div id="curtain" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
   </main>
@@ -250,7 +278,7 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
     <form id="find" role="search" hidden><input id="name" type="search" autocomplete="off"><button></button></form>
     <div id="say" hidden></div>
     <div id="result" hidden>
-      <header id="head"><div><h1></h1><p></p></div><details id="files"><summary></summary><div></div></details></header>
+      <header id="head"><div><h1><button id="fold" type="button" aria-expanded="true"><span></span></button></h1><p></p></div><details id="files"><summary></summary><div></div></details></header>
       <div id="notes"></div>
       <div id="sorts" class="toggles"></div>
       <div id="levels" class="toggles"></div>
@@ -271,7 +299,7 @@ const TEXT = {
   own: 'Scan my own terrain model', earlier: 'Earlier scans', forget: 'Delete', studies: 'Studies:',
   kinds: {mounds: 'Mounds', enclosures: 'Enclosures'}, counted: {mounds: ['{n} mound', '{n} mounds'], enclosures: ['{n} enclosure', '{n} enclosures']}, too: {mounds: 'Search for mounds too', enclosures: 'Search for enclosures too'}, square: '{k} × {k} km', cover: '{a} km²', whole: 'whole commune', lidar: 'LiDAR\u00a0{a}', cell: '{a}\u00a0m', cells: '{a}\u00a0m, in places {b}\u00a0m',
   under: 'less than a minute', minutes: 'about {m} min', hours: 'about {h} hours', left: '{time} left', here: 'Selected area', steps: {terrain: 'Reading the terrain', mounds: 'Searching for mounds', enclosures: 'Searching for enclosures'}, loading: 'Loading the scanner', making: 'Preparing the map',
-  views: {map: 'Map', relief: 'Relief', satellite: 'Satellite', old: 'Military map'}, curtain: 'Compare with the relief', ran: 'RAN sites', ranFull: 'National Archaeological Record of Romania', ruler: 'Measure a distance', metres: '{d} m', kilometres: '{d} km',
+  views: {map: 'Map', relief: 'Relief', satellite: 'Satellite', old: 'Military map', solid: '3D'}, curtain: 'Compare with the relief', ran: 'RAN sites', ranFull: 'National Archaeological Record of Romania', ruler: 'Measure a distance', metres: '{d} m', kilometres: '{d} km',
   download: 'Download', files: {xlsx: 'Excel table', kml: 'Google Earth (KML)', gpx: 'GPS (GPX)', geojson: 'QGIS (GeoJSON)', tif: 'Terrain (GeoTIFF)', html: 'This page'},
   shapes: {mound: 'Mound', ring: 'Circular enclosure', semicircle: 'Semicircular enclosure', promontory: 'Promontory enclosure', ditch: 'Ring ditch'}, levels: {strong: 'strong', medium: 'medium', weak: 'weak'}, point: 'Point',
   across: 'about {d} m across', wide: '{d} m across', high: '{h} m high', about: 'about {v}', none: 'Nothing found.', nonePart: 'Nothing found in the part that was scanned.', nothing: 'There is no terrain data here.',
@@ -306,13 +334,14 @@ fold(); window.addEventListener('resize', fold);
 if (NOTEBOOK) app.classList.add('cell');
 if (ALONE) app.classList.add('alone');
 // what the panel shows
-const ROOMS = {find: ['find', 'say', 'earlier', 'more'], choose: ['find', 'say'], scan: ['say'], result: ['find', 'result'], place: ['place']};
-let room = '';
+const ROOMS = {find: ['find', 'say', 'earlier', 'more'], choose: ['find', 'say'], scan: ['say'], result: ['result'], place: ['place']};
+let room = '', folded = false;           // folded: the list of an open scan is put away
 const choosing = () => room === 'find' || room === 'choose';
 function enter(name) {
-  app.dataset.room = room = name;
+  takeBack(); app.dataset.room = room = name; app.classList.toggle('folded', folded && name === 'result');
   ['find', 'say', 'result', 'place', 'earlier', 'more'].forEach(id => { $(id).hidden = !ROOMS[name].includes(id) || id === 'find' && ALONE || id === 'earlier' && !earlier.length; });
-  part();
+  if (name !== 'result') hold();
+  map.keyboard[name === 'place' ? 'disable' : 'enable'](); dress();
 }
 
 // ── the scanner ──
@@ -324,7 +353,7 @@ const call = {
     const worker = new Worker('browser/worker.js', {type: 'module', name: small}), open = new Map();
     let n = 0;
     const hear = {
-      loading(d) { loaded = d.share; if (room === 'choose') choose(); }, ready() { ready = true; if (room === 'choose') choose(); }, broken(d) { broken = d.error; if (choosing()) choose(); }, cutting(d) { if (room === 'choose') busy(TEXT.cutting, d.share); },
+      loading(d) { loaded = d.share; if (coming) underWay(coming); else if (room === 'choose') choose(); }, ready() { ready = true; if (room === 'choose') choose(); }, broken(d) { broken = d.error; if (coming) first(); else if (choosing()) choose(); }, cutting(d) { if (room === 'choose') busy(TEXT.cutting, d.share); },
       register(d) { register(d.address).then(text => worker.postMessage({told: 1, id: d.id, text}), e => worker.postMessage({told: 1, id: d.id, error: e.message})); }
     };
     worker.onmessage = ({data}) => { if (data.tell) return hear[data.tell] && hear[data.tell](data); open.get(data.id)(data.answer); open.delete(data.id); };
@@ -349,18 +378,23 @@ const register = address => new Promise((yes, no) => {
 });
 
 // ── the map ──
+const aside = () => parseFloat(getComputedStyle(app).getPropertyValue('--aside'));              // how much of the map the panel covers, on its right
 const WORLD = 20037508.342789244, span = z => 2 * WORLD / 2 ** z;
 const TILES = {
   relief: {credit: '', brief: '© ANCPI, RO-LiDAR'},
   satellite: {brief: 'Powered by Esri', credit: 'Powered by Esri. Imagery: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, GIS User Community', linked: 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> (<a href="https://www.esri.com/content/dam/esrisites/en-us/media/legal/platform/platform-legal.pdf" target="_blank" rel="noopener">terms</a>) | Imagery: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, GIS User Community', deepest: 18, side: 256, address: (z, x, y) => `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=AAPTa3HCCfez1P9HX3X8PmYoFFA..9AvSjnD897b-A8wNa36fgbOF27uH_BwZ9ssvKvZgGxy7eZGXpEwby1D3vT4IN4S157ijZaC_7or1VPgSBN5zQ9yIDKXF-9O7_JLR2hkGB7CwuF56MYFuHVLK9SBSujotxRYPjvUUd26C1glXQV0zJuCrNKzutwOs39WJnJ6Hj_5QmgkLKQsGmR90t10NUIDQiHh_JXE0eBuk5pMcbcJBwtbCjzHwgovsiJK8V20ogJQIx7anmdYWWQY.AT1_w5FQCIZX`},
   old: {brief: 'geo-spatial.org, CC BY-SA', credit: 'Planuri Directoare de Tragere 1:20,000, 1916–1959: geo-spatial.org (eHarta), CC BY-SA', deepest: 16, side: 256, address: (z, x, y) => `https://services.geo-spatial.org/geoserver/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=eharta:mozaic_planuri_tragere_20k&STYLE=&TILEMATRIXSET=EPSG:900913&TILEMATRIX=EPSG:900913:${z}&TILEROW=${y}&TILECOL=${x}&FORMAT=image/jpeg`}
 };
-const map = L.map('map', {zoomControl: false, maxZoom: 20, zoomSnap: .25, attributionControl: false}).fitBounds([[43.6, 20.2], [48.3, 29.8]]);
+const map = L.map('map', {zoomControl: false, doubleClickZoom: false, maxZoom: 20, zoomSnap: .25, attributionControl: false, maxBoundsViscosity: 1}).fitBounds([[43.6, 20.2], [48.3, 29.8]], {paddingBottomRight: [aside(), 0]});
 [['over', 250], ['relief', 300], ['sites', 420]].forEach(([name, z]) => { map.createPane(name).style.zIndex = z; });
-const sources = (full, brief) => `<span class="full">${full}</span><span class="brief">${brief}</span>`;        // on a phone the brief one, until it is touched
-const credits = L.control.attribution({position: 'bottomleft', prefix: false}).addTo(map).getContainer();
-credits.addEventListener('click', e => { if (!e.target.closest('a')) credits.classList.toggle('all'); });
- L.control.scale({imperial: false, position: 'bottomleft'}).addTo(map); L.control.zoom({position: 'bottomright', zoomInTitle: '', zoomOutTitle: ''}).addTo(map);
+const sources = (full, brief) => `<span class="full">${full}</span><span class="brief">${brief}</span>`;
+// what a map shows and how large; on a phone the source in brief, until it is touched
+function signed(m) {
+  const credits = L.control.attribution({position: 'bottomleft', prefix: false}).addTo(m).getContainer();
+  credits.addEventListener('click', e => { if (!e.target.closest('a')) credits.classList.toggle('all'); });
+  L.control.scale({imperial: false, position: 'bottomleft'}).addTo(m);
+}
+signed(map); L.control.zoom({position: 'bottomleft', zoomInTitle: '', zoomOutTitle: ''}).addTo(map);
 // OpenStreetMap asks to be told which site shows its map; a page opened from a notebook tells it only if asked to
 const Streets = L.TileLayer.extend({createTile(at, done) {
   const tile = L.DomUtil.create('img');
@@ -372,72 +406,100 @@ if (location.protocol !== 'file:') new Streets('https://tile.openstreetmap.org/{
 const web = t => new (L.TileLayer.extend({getTileUrl(c) { return t.address(this._getZoomForUrl(), c.x, c.y); }}))('', {pane: 'over', attribution: sources(t.linked || t.credit, t.brief), maxZoom: 20, tileSize: t.side, zoomOffset: 1 - t.side / 256, maxNativeZoom: t.deepest + t.side / 256 - 1});
 const over = {satellite: web(TILES.satellite), old: web(TILES.old)}, frames = L.layerGroup().addTo(map), marks = L.layerGroup().addTo(map), rings = L.layerGroup().addTo(map);
 // a picture whose server does not answer is said to be missing
-$('lost').textContent = TEXT.noMap;
-Object.values(over).forEach(l => {
+function missed(layer, note) {
   let came = false;
-  l.on('add', () => { came = false; }).on('tileload', () => { came = true; $('lost').hidden = true; }).on('tileerror', () => { if (!came && map.hasLayer(l)) $('lost').hidden = false; }).on('remove', () => { $('lost').hidden = true; });
-});
-let inView = null;            // what the map keeps in sight when the panel grows or shrinks
-new ResizeObserver(() => { map.invalidateSize({animate: false}); if (inView) see(...inView); }).observe($('map'));
+  return layer.on('add', () => { came = false; }).on('tileload', () => { came = true; note.hidden = true; }).on('tileerror', () => { if (!came && layer._map) note.hidden = false; }).on('remove', () => { note.hidden = true; });
+}
+$('lost').textContent = TEXT.noMap; Object.values(over).forEach(l => missed(l, $('lost')));
+let inView = null;            // brings what the map shows in sight again, when the window or the panel changes
+new ResizeObserver(() => { map.invalidateSize({animate: false}); inView ? inView() : hold(); }).observe($('map'));
 let guided = false;           // the map is moved by the page, not by the person
 map.on('dragstart zoomstart', () => { if (!guided) inView = null; });
 const scans = new Map();      // those on the map, by id
-let view = 'relief', closer = 0, stage = null, scan = null, current = null, rows = new Map(), pins = new Map(), shown = new Set(['strong', 'medium']), sorts = new Set(KINDS), earlier = [];
+let view = 'relief', drape = 'relief', closer = 0, stage = null, scan = null, current = null, rows = new Map(), pins = new Map(), shown = new Set(['strong', 'medium']), sorts = new Set(KINDS), earlier = [];
+// beside an open place the map shows the relief, and only its ground in 3D wears another picture
+function dress() {
+  Object.entries(over).forEach(([k, l]) => k === view && room !== 'place' ? l.addTo(map) : l.remove());
+  [...$('views').children].forEach(b => { b.hidden = room === 'place' && b.dataset.name === 'old'; b.setAttribute('aria-checked', b.dataset.name === (room === 'place' ? drape : view)); });       // on the ground in 3D the military map cannot be read
+  part();
+}
 function wear(name) {
+  if (room === 'place') { drape = name; if (stage) stage.wear(name); return dress(); }
   view = name;
-  Object.entries(over).forEach(([k, l]) => k === name ? l.addTo(map) : l.remove());
-  [...$('views').children].forEach(b => b.setAttribute('aria-checked', b.dataset.name === name));
-  if (stage) stage.wear(name);
   // from too close the military map cannot be read
   if (name === 'old' && map.getZoom() > 16) { closer = map.getZoom(); map.setZoom(15.5, {animate: false}); }
   else if (name !== 'old' && closer) { map.setZoom(closer, {animate: false}); closer = 0; }
-  part();
+  dress();
 }
 $('views').append(...['relief', ...ALONE ? [] : ['satellite'], 'old'].map(k => button(() => wear(k), {role: 'radio', 'data-name': k}, TEXT.views[k])));
 // an area comes in sight, or with `fill` as large as the map allows
 function see(rings, maxZoom, fill = false) {
-  const b = L.latLngBounds(rings.flat()), inside = map.getBounds().contains(b) && map.getSize().x < 4 * (map.latLngToContainerPoint(b.getNorthEast()).x - map.latLngToContainerPoint(b.getSouthWest()).x);
-  inView = [rings, maxZoom, fill]; guided = true;
-  if (fill || !inside) map.fitBounds(b, {paddingTopLeft: [24, phone() && room === 'choose' ? 110 : 70], paddingBottomRight: [24, 36], animate: false, maxZoom});
+  const b = L.latLngBounds(rings.flat()), [a, z] = [b.getNorthWest(), b.getSouthEast()].map(q => map.latLngToContainerPoint(q)), {x, y} = map.getSize().subtract([aside(), 0]), inside = a.x > 0 && a.y > 0 && z.x < x && z.y < y && x < 4 * (z.x - a.x);
+  inView = () => see(rings, maxZoom, fill); guided = true;
+  if (fill || !inside) map.fitBounds(b, {paddingTopLeft: [24, phone() && room === 'choose' ? 110 : 70], paddingBottomRight: [24 + aside(), 36], animate: false, maxZoom});
   guided = false;
 }
+// where the ground of a scan lies on the map
+const spread = s => L.latLngBounds(s.parts.length ? s.parts.flatMap(p => { const [w, b, e, t] = plot(p); return [[w, b], [w, t], [e, b], [e, t]].map(q => L.CRS.EPSG3857.unproject(L.point(s.toMap(...q)))); }) : s.outline.flat());
+// an open scan takes the whole screen, over the part of it with the most places
+function cover() {
+  const all = spread(scan), b = [...Array(12).keys()].map(k => all.pad(-k / 100)).find(c => [c.getNorthWest(), c.getNorthEast(), c.getSouthEast(), c.getSouthWest()].every(q => within(scan.outline, q))) || all;       // it lies a little askew on the map
+  guided = true; free(); map.invalidateSize({animate: false});
+  const zoom = map.getBoundsZoom(b, true), size = map.getSize(), a = map.project(b.getNorthWest(), zoom), slack = map.project(b.getSouthEast(), zoom).subtract(a).subtract(size), spots = visible().map(p => map.project([p.lat, p.lon], zoom)), shares = [4, 3, 5, 2, 6, 1, 7, 0, 8];
+  let from = a, most = -1;
+  for (const v of shares) for (const u of shares) {
+    const {x, y} = a.add([slack.x * u / 8, slack.y * v / 8]), n = spots.filter(q => q.x > x + 24 && q.x < x + size.x - aside() - 24 && q.y > y + 96 && q.y < y + size.y - 40).length;
+    if (n > most) [most, from] = [n, L.point(x, y)];
+  }
+  map.setView(map.unproject(from.add(size.divideBy(2)), zoom), zoom, {animate: false}); guided = false;
+  inView = cover; hold();
+}
+// and the map stays on it: from the farthest it shows all of it, and nowhere much of what lies around
+const free = () => { map.setMaxBounds(null); map.options.minZoom = 0; };
+function hold() {
+  free();
+  if (room !== 'result' || !scan) return;
+  const b = spread(scan), [a, z] = [b.getNorthWest(), b.getSouthEast()].map(q => map.project(q)), edge = 60;
+  map.setMinZoom(map.getBoundsZoom(b, false, [48 + aside(), 106])); map.setMaxBounds([map.unproject(a.subtract([edge, edge])), map.unproject(z.add([edge + aside(), edge]))]);
+}
+map.on('zoomend', hold);
+$('fold').append(svg('<path d="M5 15l7-7 7 7"/>', 15));
+const tuck = yes => { folded = yes; app.classList.toggle('folded', yes); $('fold').setAttribute('aria-expanded', !yes); };
+$('fold').addEventListener('click', () => { tuck(!folded); hold(); });
 
 // ── the relief beside the satellite picture or the military map: a line that is drawn aside ──
-let share = .5, seam = .5;    // how far across the scanned ground the line was drawn; null: it stays in the middle of the map
-let west = 0, east = 1;       // where the scanned ground begins and ends across the map, in pixels
+let share = .5, seam = .5;    // how far across the free part of the map the line was drawn, and where it stands: it keeps to the scanned ground
 function part() {
-  const opened = ['result', 'place'].includes(room) && scan, curtain = $('curtain'), pane = map.getPane('relief');
-  scans.forEach(s => { view === 'relief' || s === opened ? s.ground.addTo(map) : s.ground.remove(); });
-  curtain.hidden = true; pane.style.clipPath = '';
-  if (view === 'relief') return;
-  if (opened && opened.parts.length) {
-    const box = L.latLngBounds(opened.parts.flatMap(p => { const [w, s, e, n] = plot(p); return [[w, s], [w, n], [e, s], [e, n]].map(q => L.CRS.EPSG3857.unproject(L.point(opened.toMap(...q)))); })), size = map.getSize(), a = map.latLngToContainerPoint(box.getNorthWest()), b = map.latLngToContainerPoint(box.getSouthEast());
-    west = Math.max(0, a.x); east = Math.min(size.x, b.x);
-    const top = Math.max(0, a.y), low = Math.min(size.y, b.y), x = Math.round(share == null ? Math.max(west, Math.min(east, size.x / 2)) : west + share * (east - west));
+  const opened = room === 'result' && scan, bare = view === 'relief' || room === 'place', curtain = $('curtain');
+  let shows = false, cut = bare ? '' : 'inset(0)';
+  scans.forEach(s => { bare || s === opened ? s.ground.addTo(map) : s.ground.remove(); });
+  if (!bare && opened && opened.parts.length) {
+    const box = spread(opened), size = map.getSize().subtract([aside(), 0]), a = map.latLngToContainerPoint(box.getNorthWest()), b = map.latLngToContainerPoint(box.getSouthEast());
+    const west = Math.max(0, a.x), east = Math.min(size.x, b.x), top = Math.max(0, a.y), low = Math.min(size.y, b.y), x = Math.round(Math.max(west, Math.min(east, (share == null ? .5 : share) * size.x)));
     if (east - west > 40 && low - top > 40) {
-      seam = (x - west) / (east - west);
-      curtain.hidden = false; Object.assign(curtain.style, {left: x + 'px', top: top + 'px', height: low - top + 'px'}); curtain.setAttribute('aria-valuenow', Math.round(100 * seam));
-      pane.style.clipPath = `inset(-100000px ${-map.containerPointToLayerPoint([x, 0]).x}px -100000px -100000px)`;
-      return;
+      seam = x / size.x; shows = true; cut = `inset(-100000px ${-map.containerPointToLayerPoint([x, 0]).x}px -100000px -100000px)`;
+      Object.assign(curtain.style, {left: x + 'px', top: top + 'px', height: low - top + 'px'}); curtain.setAttribute('aria-valuenow', Math.round(100 * (x - west) / (east - west)));
     }
   }
-  pane.style.clipPath = 'inset(0)';
+  curtain.hidden = !shows; map.getPane('relief').style.clipPath = cut;
 }
 map.on('move zoomend viewreset resize', part);
 $('curtain').setAttribute('aria-label', TEXT.curtain); $('curtain').firstChild.append(svg('<path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/>', 22));
 const draw = to => { share = Math.max(0, Math.min(1, to)); part(); };
-$('curtain').firstChild.addEventListener('pointerdown', e => { e.preventDefault(); e.target.setPointerCapture(e.pointerId); $('curtain').held = true; });
-$('curtain').firstChild.addEventListener('pointermove', e => { if ($('curtain').held) { const r = $('map').getBoundingClientRect(); draw((e.clientX - r.left - west) / (east - west)); } });
-['pointerup', 'pointercancel'].forEach(k => $('curtain').firstChild.addEventListener(k, () => { $('curtain').held = false; }));
+let grip = null;              // where the line is held
+map.getContainer().append($('curtain')); L.DomEvent.disableClickPropagation($('curtain'));
+$('curtain').addEventListener('pointerdown', e => { e.preventDefault(); $('curtain').setPointerCapture(e.pointerId); grip = parseFloat($('curtain').style.left) - e.clientX; });
+$('curtain').addEventListener('pointermove', e => { if (grip != null) draw((e.clientX + grip) / (map.getSize().x - aside())); });
+['pointerup', 'pointercancel'].forEach(k => $('curtain').addEventListener(k, () => { grip = null; }));
 $('curtain').addEventListener('keydown', e => { const by = {ArrowLeft: -.02, ArrowRight: .02}[e.key]; if (by) { e.preventDefault(); draw(seam + by); } });
 
 // ── a distance ──
 let measuring = false, from = null, line = null;
 const ruler = L.layerGroup().addTo(map), tool = button(() => measure(!measuring), {title: TEXT.ruler, 'aria-label': TEXT.ruler, 'aria-pressed': false}, svg('<path d="M2 16L16 2l6 6L8 22zM7 11l3 3M11 7l3 3" stroke-width="1.8" stroke-linejoin="round"/>', 18));
-new (L.Control.extend({onAdd() { const e = el('div', {class: 'leaflet-bar ruler'}, tool); L.DomEvent.disableClickPropagation(e); return e; }}))({position: 'bottomright'}).addTo(map);
+new (L.Control.extend({onAdd() { const e = el('div', {class: 'leaflet-bar ruler'}, tool); L.DomEvent.disableClickPropagation(e); return e; }}))({position: 'bottomleft'}).addTo(map);
 function measure(on) {
   measuring = on; from = line = null; ruler.clearLayers(); tool.setAttribute('aria-pressed', on);
-  $('map').classList.toggle('measuring', on); map.doubleClickZoom[on ? 'disable' : 'enable']();
+  $('map').classList.toggle('measuring', on);
 }
 const end = at => L.circleMarker(at, {radius: 4, color: '#1f282d', weight: 2, fillColor: '#ffffff', fillOpacity: 1, interactive: false, pane: 'sites'}).addTo(ruler);
 function stretch(at) {
@@ -547,11 +609,14 @@ function registered() {
   const all = new Map([...scans.values()].flatMap(s => s.sites).map(s => [s.code + s.name || s.lat + ',' + s.lon, s])), spots = new Map();
   sites.clearLayers();
   all.forEach(s => { const at = s.lat + ',' + s.lon; spots.set(at, [...spots.get(at) || [], s]); });
-  all.forEach(s => { if (s.rings.length) [['#ffffff', 5, .8], [SITE, 2, 1], [SITE, 16, 0]].forEach(([color, weight, opacity]) => L.polygon(s.rings.map(r => [r]), {pane: 'sites', color, weight, opacity, fill: false, interactive: !opacity, bubblingMouseEvents: false}).addTo(sites).bindPopup(() => told([s]), {maxWidth: 280})); });
-  spots.forEach(here => { const known = here.some(s => s.known); L.circleMarker([here[0].lat, here[0].lon], {pane: 'sites', radius: 6.5, color: known ? '#ffffff' : SITE, weight: 2, dashArray: known ? null : '3 3', fillColor: known ? SITE : '#ffffff', fillOpacity: known ? 1 : .8, bubblingMouseEvents: false}).addTo(sites).bindPopup(() => told(here), {maxWidth: 280}); });
+  all.forEach(s => { if (s.rings.length) [['#ffffff', 5, .8], [SITE, 2, 1], [SITE, 16, 0]].forEach(([color, weight, opacity]) => L.polygon(s.rings.map(r => [r]), {pane: 'sites', color, weight, opacity, fill: false, interactive: !opacity, bubblingMouseEvents: false}).addTo(sites).bindPopup(at => told([s], at), {maxWidth: 280})); });
+  spots.forEach(here => { const known = here.some(s => s.known); L.circleMarker([here[0].lat, here[0].lon], {pane: 'sites', radius: 6.5, color: known ? '#ffffff' : SITE, weight: 2, dashArray: known ? null : '3 3', fillColor: known ? SITE : '#ffffff', fillOpacity: known ? 1 : .8, bubblingMouseEvents: false}).addTo(sites).bindPopup(at => told(here, at), {maxWidth: 280}); });
   $('ran').hidden = !all.size; $('ran').lastChild.textContent = TEXT.ran + ' ' + num(all.size);
 }
-const told = here => el('div', {}, ...here.map(s => el('div', {}, el('b', {}, s.name || (s.code ? TEXT.unnamed : TEXT.marked[0].toUpperCase() + TEXT.marked.slice(1))), el('span', {}, [s.code && 'RAN ' + s.code, !s.known && TEXT.unplaced].filter(Boolean).join(', ')))));
+function told(here, at) {
+  at.getPopup().options.autoPanPaddingBottomRight = [12 + aside(), 12];
+  return el('div', {}, ...here.map(s => el('div', {}, el('b', {}, s.name || (s.code ? TEXT.unnamed : TEXT.marked[0].toUpperCase() + TEXT.marked.slice(1))), el('span', {}, [s.code && 'RAN ' + s.code, !s.known && TEXT.unplaced].filter(Boolean).join(', ')))));
+}
 $('ran').append(el('i'), ''); $('ran').title = TEXT.ranFull;
 const allow = on => { ran = on; $('ran').setAttribute('aria-pressed', on); on ? sites.addTo(map) : sites.remove(); };
 $('ran').addEventListener('click', () => allow(!ran)); allow(true);
@@ -560,26 +625,78 @@ $('ran').addEventListener('click', () => allow(!ran)); allow(true);
 const resolution = c => { const [a, b] = c.split('+').map(m => num(+m, m % 1 ? 1 : 0)); return fill(b ? TEXT.cells : TEXT.cell, {a, b}); }, exact = p => !p.lidar || p.lidar === '0.5', nearly = (p, v) => exact(p) ? v : fill(TEXT.about, {v}),
   size = p => p.kind === 'mound' ? nearly(p, [fill(TEXT.high, {h: num(p.height, 1)}), p.base && fill(TEXT.wide, {d: p.base})].filter(Boolean).join(', ')) : fill(TEXT.across, {d: Math.round(p.radius / 5) * 10}), reach = p => 1.35 * p.radius;
 const visible = () => scan ? scan.places.filter(p => shown.has(p.level) && sorts.has(p.kind + 's')) : [];
+const ringed = p => [['#1f282d', 5, .75], [LEVELS[p.level] || '#ffffff', 2.5, 1]].map(([color, weight, opacity]) => L.circle([p.lat, p.lon], {radius: reach(p), fill: false, interactive: false, color, weight, opacity}));
+const sign = (p, i) => L.marker([p.lat, p.lon], {icon: L.divIcon({className: 'pin ' + p.level, iconSize: [0, 0], html: `<span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">${PLANS[p.shape]}</svg>${p.id}</span>`}), keyboard: false, zIndexOffset: -i}).on('click', e => tapped(e, () => open(p)));
 function pin() {
   marks.clearLayers(); rings.clearLayers(); pins = new Map();
   const here = [...visible(), ...current && !visible().includes(current) ? [current] : []], near = p => q => map.distance([p.lat, p.lon], [q.lat, q.lon]) < Math.max(p.radius, q.radius);
-  here.forEach((p, i) => {
-    const at = [p.lat, p.lon], ink = LEVELS[p.level] || '#ffffff', ring = (color, weight, opacity) => L.circle(at, {radius: reach(p), fill: false, interactive: false, color, weight, opacity}).addTo(rings);
-    ring('#1f282d', 5, .75); ring(ink, 2.5, 1);
-    if (p.level) pins.set(p, L.marker(at, {icon: L.divIcon({className: 'pin ' + p.level, iconSize: [0, 0], html: `<span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">${PLANS[p.shape]}</svg>${p.id}</span>`}), keyboard: false, zIndexOffset: -i}).on('click', () => open(p)).addTo(marks));
-  });
+  here.forEach((p, i) => { ringed(p).forEach(r => r.addTo(rings)); if (p.level) pins.set(p, sign(p, i).addTo(marks)); });
   // of the other scans on the map, a dot for each place
   const drawn = [...here];
-  scans.forEach(s => { if (s !== scan) s.places.filter(p => p.level !== 'weak' && !drawn.some(near(p))).forEach(p => { drawn.push(p); L.marker([p.lat, p.lon], {icon: L.divIcon({className: 'dot', iconSize: [0, 0], html: `<i style="border-color:${LEVELS[p.level]}"></i>`}), keyboard: false}).on('click', () => { if (room !== 'scan') { turn(s); open(p); } }).addTo(marks); }); });
+  scans.forEach(s => { if (s !== scan) s.places.filter(p => p.level !== 'weak' && !drawn.some(near(p))).forEach(p => { drawn.push(p); L.marker([p.lat, p.lon], {icon: L.divIcon({className: 'dot', iconSize: [0, 0], html: `<i style="border-color:${LEVELS[p.level]}"></i>`}), keyboard: false}).on('click', e => tapped(e, () => { if (room !== 'scan') { turn(s); open(p); } })).addTo(marks); }); });
+  twins.forEach(t => { t.marks.clearLayers(); t.pins = new Map(); if (current) here.forEach((p, i) => { ringed(p).forEach(r => r.addTo(t.marks)); if (p.level) t.pins.set(p, sign(p, i).addTo(t.marks)); }); });
   closeBy();
 }
 // from close by, the number moves to the edge of the circle, so the relief in it can be seen
 function closeBy() {
-  const scale = 256 * 2 ** map.getZoom() / (2 * WORLD), close = map.getZoom() >= 14.5;
+  const close = map.getZoom() >= 14.5;
   $('map').classList.toggle('close', close); $('map').classList.toggle('crowded', !close && pins.size > 30); close || current ? rings.addTo(map) : rings.remove();
-  pins.forEach((m, p) => { if (!m._icon) return; m._icon.style.setProperty('--r', reach(p) * scale / Math.cos(p.lat * Math.PI / 180) + 'px'); m._icon.classList.toggle('on', p === current); });
+  [{m: map, pins}, ...twins].forEach(({m, pins}) => pins.forEach((mark, p) => { if (!mark._icon) return; mark._icon.style.setProperty('--r', reach(p) * 256 * 2 ** m.getZoom() / (2 * WORLD) / Math.cos(p.lat * Math.PI / 180) + 'px'); mark._icon.classList.toggle('on', p === current); }));
 }
 map.on('zoomend', closeBy);
+
+// ── beside an open place: the military map and the satellite picture, which move with the relief ──
+const twins = [], caption = name => el('div', {class: 'caption'}, TEXT.views[name]), solid = el('div', {id: 'solid', class: 'view'}, caption('solid'));
+// `by`: how much closer than the relief it is; the military map is read from farther away
+function twin(name, by) {
+  const pane = el('div', {class: 'chart close'}), lost = el('div', {class: 'lost', role: 'status', hidden: ''}, TEXT.noMap), box = el('div', {class: 'view'}, pane, caption(name), lost); $('left').append(box);
+  const m = L.map(pane, {zoomControl: false, attributionControl: false, doubleClickZoom: false, keyboard: false, maxZoom: 20 + by, zoomSnap: .25}).setView(map.getCenter(), map.getZoom() + by);
+  m.createPane('over').style.zIndex = 250; signed(m); missed(web(TILES[name]), lost).addTo(m);
+  m.on('click', clicked).on('zoomend', closeBy); new ResizeObserver(() => { m.invalidateSize({animate: false}); joined(map, 0); }).observe(pane);
+  twins.push({name, m, by, box, marks: L.layerGroup().addTo(m), pins: new Map()}); linked(m, by);
+}
+let joining = false;
+function joined(from, by, at = from.getCenter(), zoom = from.getZoom(), how = {animate: false}) {
+  if (joining || room !== 'place') return;
+  joining = true;
+  [{m: map, by: 0}, ...twins].forEach(t => {
+    if (t.m === from || t.box && t.box.hidden) return;
+    if (how.pinch) settled(t.m)._move(at, zoom - by + t.by, how); else if (!t.m._animatingZoom) t.m.setView(at, zoom - by + t.by, how);
+  });
+  joining = false;
+}
+const settled = m => { if (m._animatingZoom) m._onZoomTransitionEnd(); return m._stop(); }, SPREADING = {pinch: true, round: false};
+let touches = 0; ['touchstart', 'touchend', 'touchcancel'].forEach(k => window.addEventListener(k, e => { touches = e.touches.length; }, {capture: true, passive: true}));
+// two fingers on a trackpad: Safari has events of its own for them, the other browsers send a wheel turned with Ctrl
+function pinched(m) {
+  const box = m.getContainer(); let under = null, from = 0, zoom = 0, rest = 0;
+  const middle = () => m.unproject(m.project(under.place, zoom).subtract(under.off), zoom);
+  const start = e => { const p = settled(m).mouseEventToContainerPoint(e); under = {place: m.containerPointToLatLng(p), off: p.subtract(m.getSize().divideBy(2))}; from = zoom = m.getZoom(); m._moveStart(true, false); };
+  const go = to => { zoom = Math.max(m.getMinZoom(), Math.min(m.getMaxZoom(), to)); m._move(middle(), zoom, SPREADING); };
+  const end = () => { if (!under) return; zoom = m._limitZoom(zoom); const at = m._limitCenter(middle(), zoom, m.options.maxBounds); under = null; m._animateZoom(at, zoom, true, m.options.zoomSnap); };
+  let safari = false;
+  box.addEventListener('gesturestart', e => { e.preventDefault(); if (!touches) { safari = true; start(e); } });         // fingers on the glass are followed by the map itself
+  box.addEventListener('gesturechange', e => { e.preventDefault(); if (safari) go(from + Math.log2(e.scale)); });
+  box.addEventListener('gestureend', e => { e.preventDefault(); if (safari) end(); safari = false; });
+  box.addEventListener('wheel', e => {
+    if (!safari && (!e.ctrlKey || e.deltaMode || Math.abs(e.deltaY) >= 50)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); if (safari) return;
+    if (!under) start(e);
+    go(zoom - e.deltaY / (100 * Math.LN2)); clearTimeout(rest); rest = setTimeout(end, 150);
+  }, {capture: true, passive: false});
+}
+// where the mouse is on one of them, a cross on the others
+const crosses = [], point = (at, from) => crosses.forEach(({m, cross}) => at && m !== from && room === 'place' ? cross.setLatLng(at).addTo(m) : cross.remove());
+function linked(m, by) {
+  crosses.push({m, cross: L.marker([0, 0], {interactive: false, keyboard: false, zIndexOffset: 1e5, icon: L.divIcon({className: 'cross', iconSize: [0, 0]})})});
+  m.on('move', e => joined(m, by, undefined, undefined, e.pinch ? SPREADING : undefined)).on('zoomanim', e => joined(m, by, e.center, e.zoom, {animate: true})).on('mousemove', e => point(e.latlng, m)).on('mouseout', () => point());
+  m.getContainer().addEventListener('pointerdown', press, true); pinched(m);
+}
+function abreast() {
+  if (!solid.isConnected) { twin('old', -1.5); if (!ALONE) twin('satellite', 0); $('left').append(caption('relief'), solid); }
+  twins.forEach(t => { t.box.hidden = t.name === 'old' && !scan.romania; }); $('left').dataset.views = 2 + twins.filter(t => !t.box.hidden).length;
+}
+
 // the small picture of a card, cut from the relief of the map
 async function thumb(canvas, s, p) {
   const x = canvas.getContext('2d'), w = Math.max(60, 2.6 * p.radius) / Math.cos(p.lat * Math.PI / 180), [X, Y] = s.toMap(p.e, p.n);
@@ -620,12 +737,12 @@ $('list').addEventListener('scroll', () => {
 }, {passive: true});
 // a scan takes the panel
 const extent = s => s.km ? fill(TEXT.square, {k: num(s.km)}) : s.km2 ? fill(TEXT.cover, {a: num(s.km2, s.km2 < 10 ? 1 : 0)}) : '';
-function turn(s) {
+function turn(s, moved = false) {                 // `moved`: the person has brought the map where it is
   const g = s.about, count = (k, v) => s.places.filter(p => p[k] === v).length, note = (t, ...more) => el('p', {}, t, ...more);
   if (scan !== s || rows.size) rows = new Map();
-  scan = s; current = null; sorts = new Set(KINDS); shown = new Set(['strong', 'medium']); if (!count('level', 'strong') && !count('level', 'medium')) shown.add('weak');
+  scan = s; current = null; remember(s); sorts = new Set(KINDS); shown = new Set(['strong', 'medium']); if (!count('level', 'strong') && !count('level', 'medium')) shown.add('weak');
   document.title = s.name || TEXT.title; TILES.relief.credit = s.credit;
-  $('head').querySelector('h1').textContent = s.name || TEXT.here;
+  $('fold').firstChild.textContent = s.name || TEXT.here;
   $('head').querySelector('p').textContent = [extent(s), g.lidar.length && fill(TEXT.lidar, {a: g.lidar.map(resolution).join('; ')})].filter(Boolean).join(', ');
   const again = (kinds, ...label) => button(async () => { lift(s); begin(await asked('again', {id: s.id, kinds})); }, {}, ...label), more = text => ALONE ? null : again([], text);
   $('notes').replaceChildren(...[!s.whole && note(TEXT.partly), g.nodata >= .05 && note(fill(TEXT.nodata, {a: num(g.nodata, 1), b: num(g.asked)})), g.failed > 0 && note(fill(TEXT.failed, {a: num(Math.max(g.failed, .1), 1), b: num(g.asked)})), s.whole && !s.register && note(TEXT.silent), !s.whole ? more(TEXT.resume) : g.failed > 0 || !s.register ? more(TEXT.again) : null].filter(Boolean));
@@ -637,18 +754,24 @@ function turn(s) {
   $('levels').hidden = !s.places.length;
   $('levels').replaceChildren(...Object.keys(LEVELS).map(l => button(() => { flip(shown, l); list(); }, {'data-level': l}, el('i', {style: 'border-color:' + LEVELS[l]}), '')));
   $('files').querySelector('[data-file=tif]').hidden = s.own || s.about.lidar.join() !== '0.5';
-  led = false; enter('result'); $('list').scrollTo(0, 0); select(null); list();
+  led = false; tuck(phone() && visible().length > 0); enter('result'); $('list').scrollTo(0, 0); select(null); list(); moved ? hold() : cover();
 }
 
 // ── one place ──
 let overview = null;          // what the map showed before a place was opened
+// all the places, small, to go from one to another
+const strip = el('div', {id: 'strip'}); let small = [];
+function lined(all, p) {
+  if (all.length !== small.length || all.some((q, i) => q !== small[i])) { small = all; strip.replaceChildren(...all.map(q => { const c = el('canvas', {width: 110, height: 110}); c.place = [scan, q]; later.observe(c); return button(() => open(q), {title: TEXT.shapes[q.shape]}, c, q.id); })); }
+  [...strip.children].forEach((b, i) => { b.setAttribute('aria-current', all[i] === p); if (all[i] === p) strip.scrollTop = b.offsetTop - strip.offsetTop - b.offsetHeight - 6; });
+}
 function open(p) {
   const s = scan, all = visible(), i = all.indexOf(p), at = p.lat.toFixed(5) + ', ' + p.lon.toFixed(5), put = (what, ...v) => [el('dt', {}, what), el('dd', {}, ...v)], k = p.rate && 1 / p.rate;
-  const scene = el('div'), profile = el('div', {class: 'profile'}), step = (d, by, name) => { const b = button(() => open(all[i + by]), {title: name, 'aria-label': name}, svg(`<path d="${d}"/>`)); b.disabled = i < 0 || !all[i + by]; return b; };
+  const profile = el('div', {class: 'profile'}), step = (d, by, name) => { const b = button(() => open(all[i + by]), {title: name, 'aria-label': name}, svg(`<path d="${d}"/>`)); b.disabled = i < 0 || !all[i + by]; return b; };
   current = p;
   $('place').replaceChildren(
     el('div', {class: 'title'}, el('h2', {}, svg(PLANS[p.shape], 22), p.level ? p.id + '. ' + TEXT.shapes[p.shape] : TEXT.point), step('M15 5l-7 7 7 7', -1, TEXT.before), step('M9 5l7 7-7 7', 1, TEXT.after), button(shut, {title: TEXT.back, 'aria-label': TEXT.back}, svg(CROSS))),
-    scene, profile,
+    profile,
     el('dl', {}, ...p.level ? put(TEXT.facts.strength, TEXT.levels[p.level]) : [],
       ...p.kind === 'mound' ? [...put(TEXT.facts.height, nearly(p, num(p.height, 1) + ' m')), ...p.base ? put(TEXT.facts.base, nearly(p, p.base + ' m')) : []] : [],
       ...p.kind === 'enclosure' ? [...put(TEXT.facts.rate, k ? fill(TEXT.chance, {k: num(k, k < 3 ? 1 : 0)}) : fill(TEXT.rarer, {k: num(s.control)})), ...put(TEXT.facts.size, size(p))] : [],
@@ -656,56 +779,72 @@ function open(p) {
       ...p.site ? put(TEXT.facts.site, [p.site.name || TEXT.marked, p.site.code && 'RAN ' + p.site.code, p.site.distance ? fill(TEXT.away, {d: p.site.distance}) : null].filter(Boolean).join(', ')) : [],
       ...p.commune ? put(TEXT.facts.commune, p.commune + ', ' + p.county) : [], ...p.altitude != null ? put(TEXT.facts.altitude, num(p.altitude, exact(p) ? 1 : 0) + ' m') : [],
       ...put('WGS 84', at, copier(at)), ...s.system ? put(s.system, `${p.x} E, ${p.y} N`, copier(`${p.x}, ${p.y}`)) : [], ...p.lidar && s.about.lidar.length > 1 ? put('LiDAR', resolution(p.lidar)) : []),
-    el('a', {target: '_blank', rel: 'noopener', href: `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`}, TEXT.maps));
-  if (room !== 'place') overview = [map.getCenter(), map.getZoom(), share];
-  inView = share = null; enter('place'); $('place').scrollTop = 0;
-  pin(); map.invalidateSize({animate: false});
-  const m = 3.2 * reach(p) / 111320, c = Math.cos(p.lat * Math.PI / 180); map.fitBounds([[p.lat - m, p.lon - m / c], [p.lat + m, p.lon + m / c]], {animate: !calm() && !sheet(), maxZoom: view === 'old' ? 15.5 : 18});
-  if (view === 'old') closer = closer || 18;
-  part();
-  stand(s, p, scene, profile);
+    el('a', {target: '_blank', rel: 'noopener', href: `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`}, TEXT.maps), strip);
+  if (room !== 'place') overview = [map.getCenter(), map.getZoom(), share, inView];
+  inView = share = null; enter('place'); $('place').scrollTop = 0; lined(all, p); abreast(); pin();
+  // mounds are all shown at one scale, so that they can be compared; a wider place from twice as far, or four times
+  const wide = p.radius / 30, farther = wide < .5 ? -1 : Math.max(0, Math.ceil(Math.log2(wide / 1.3))), m = 110 / 111320, c = Math.cos(p.lat * Math.PI / 180);
+  map.invalidateSize({animate: false}); map.setView([p.lat, p.lon], map.getBoundsZoom([[p.lat - m, p.lon - m / c], [p.lat + m, p.lon + m / c]]) - farther, {animate: false}); joined(map, 0);
+  stand(s, p, profile);
 }
 function shut() {
-  const p = current;
+  const p = current, [at, zoom, line, back] = overview;
   if (stage) stage.leave();
-  current = null;
-  if (running) { enter('scan'); return pin(); }
-  enter('result'); list(); map.invalidateSize({animate: false}); share = overview[2]; map.setView(overview[0], overview[1], {animate: false}); part();
-  led = false; if (rows.has(p) && rows.get(p).isConnected) rows.get(p).scrollIntoView({block: 'nearest', inline: 'start'});
+  current = null; point(); enter(running ? 'scan' : 'result'); running ? pin() : list();
+  guided = true; map.invalidateSize({animate: false}); map.setView(at, zoom, {animate: false}); guided = false;
+  share = line; inView = back; hold(); part(); led = false;
+  if (rows.has(p) && rows.get(p).isConnected) rows.get(p).scrollIntoView({block: 'nearest', inline: 'start'});
 }
 const slug = s => (s.name || 'scan').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_');
-async function stand(s, p, scene, profile) {
+async function stand(s, p, profile) {
   const ground = await cut(s, p.e, p.n, Math.max(90, Math.min(340, 2.6 * p.radius)));
   if (p !== current || !ground) return;
   try {
-    stage = stage || groundView({TEXT, fill, num, el, still: calm, tiles: TILES, seen: {
+    if (!stage) { solid.replaceChildren(solid.firstChild); stage = groundView({TEXT, fill, num, el, still: calm, tiles: TILES, seen: {
       stand: $('left'), large: yes => app.classList.toggle('large', yes), caption: p => [[p.level ? `${p.id}. ${TEXT.shapes[p.shape]}, ${size(p)}` : TEXT.point, [p.commune, p.county].filter(Boolean).join(', ')].filter(Boolean).join(', '), [`WGS 84 ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`, scan.system && `${scan.system} ${p.x} E, ${p.y} N`].filter(Boolean).join('; ')],
-      keep: (picture, p) => give(picture, `${slug(scan)}_${p.id || 'point'}.png`), gone() { stage = null; if (current) stand(scan, current, scene, profile); }}});
-    stage.show(p, ground, scene, profile); stage.wear(view);
-  } catch (e) { console.error(e); scene.textContent = TEXT.flat; return; }
+      keep: (picture, p) => give(picture, `${slug(scan)}_${p.id || 'point'}.png`), gone(home) { stage = null; if (current) stand(scan, current, home.more); }}}); stage.wear(drape); }
+    stage.show(p, ground, solid, profile);
+  } catch (e) { console.error(e); solid.replaceChildren(solid.firstChild, el('div', {class: 'lost'}, TEXT.flat)); return; }
   if (!measured(s) || ground.cell > 1) return;
   const fine = await detail.sharpen(ground, smooth);
   if (fine && p === current && stage) stage.refine(fine);
 }
-// On scanned ground a tap opens any point, inside an earlier scan it opens that scan, elsewhere it chooses the next area.
-let pressed = null;           // where; a pull that the map did not take, because it was still moving, is no tap
-$('map').addEventListener('pointerdown', e => { pressed = [e.clientX, e.clientY]; }, true);
-map.on('click', async e => {
-  if (pressed && Math.hypot(e.originalEvent.clientX - pressed[0], e.originalEvent.clientY - pressed[1]) > 10) return;
-  if (measuring) return mark(e.latlng);
-  const m = L.CRS.EPSG3857.project(e.latlng), holds = s => { const [E, N] = s.fromMap(m.x, m.y).map(Math.round); return s.parts.some(({heights: h}) => within(s.outline, e.latlng) && E > h.west && E < h.west + h.cols * h.cell && N < h.north && N > h.north - h.rows * h.cell) && [E, N]; };
+// On scanned ground a tap opens any point, inside an earlier scan it opens that scan; while an area is being chosen, it chooses it.
+// It waits to see whether another follows: two taps bring the map closer, and do nothing else. A place under the mouse opens at once.
+let pressed = [], tap = 0, second = false, finger = false;           // where; a pull that the map did not take, because it was still moving, is no tap
+const soon = act => { clearTimeout(tap); tap = setTimeout(() => { tap = 0; if (act) act(); }, 300); }, takeBack = () => { const was = tap; clearTimeout(tap); tap = 0; return !!was; };
+function press(e) { finger = e.pointerType !== 'mouse'; second = takeBack() && e.isPrimary; pressed = e.isPrimary ? [e.clientX, e.clientY] : [Infinity, Infinity]; }
+function tapped(e, act, waits = finger) {
+  const m = e.target._map || e.target;
+  if (second || takeBack()) { second = false; soon(); return m.setZoomAround(e.containerPoint, m.getZoom() + (e.originalEvent.shiftKey ? -1 : 1)); }
+  if (!waits) act();
+  soon(waits && act);
+}
+function clicked(e) {
+  if (Math.hypot(e.originalEvent.clientX - pressed[0], e.originalEvent.clientY - pressed[1]) > 10) return;
+  if (measuring && e.target === map) return mark(e.latlng);
+  tapped(e, () => touched(e.latlng), true);
+}
+map.on('click', clicked); linked(map, 0);
+async function touched(at) {
+  const m = L.CRS.EPSG3857.project(at), holds = s => { const [E, N] = s.fromMap(m.x, m.y).map(Math.round); return s.parts.some(({heights: h}) => within(s.outline, at) && E > h.west && E < h.west + h.cols * h.cell && N < h.north && N > h.north - h.rows * h.cell) && [E, N]; };
   const s = [...scans.values()].sort((a, b) => (b === scan) - (a === scan)).find(holds);
   if (s) {
     if (running && s !== scan) return;
     const [E, N] = holds(s), g = await cut(s, E, N, 2), from = s.about.lidar;
     if (s !== scan) turn(s);
-    return open({shape: 'point', radius: 60, e: E, n: N, x: E, y: N, lat: e.latlng.lat, lon: e.latlng.lng, altitude: g && !g.gap[0] ? g.low + g.z[0] : null, lidar: from.length === 1 ? from[0] : null});
+    return open({shape: 'point', radius: 60, e: E, n: N, x: E, y: N, lat: at.lat, lon: at.lng, altitude: g && !g.gap[0] ? g.low + g.z[0] : null, lidar: from.length === 1 ? from[0] : null});
   }
   if (ALONE || running) return;
-  const old = earlier.find(k => !scans.has(k.id) && within(k.outline, e.latlng));
-  old && map.getZoom() > 10 ? recall(old) : pick(e.latlng, '', true);
+  const old = map.getZoom() > 10 && earlier.find(k => !scans.has(k.id) && within(k.outline, at));
+  if (old) recall(old); else if (choosing()) pick(at, '', true);
+}
+window.addEventListener('keydown', e => {
+  if (e.defaultPrevented || e.target.tagName === 'INPUT') return;
+  if (e.key === 'Escape') return measuring ? measure(false) : current && shut();
+  const all = visible(), i = all.indexOf(current), next = i >= 0 && !app.classList.contains('large') && all[i + ({ArrowLeft: -1, ArrowRight: 1}[e.key] || NaN)];
+  if (next) { e.preventDefault(); open(next); }
 });
-window.addEventListener('keydown', e => { if (e.key !== 'Escape' || e.defaultPrevented) return; if (measuring) measure(false); else if (current) shut(); });
 function copier(text) {
   const sheets = 'M8 8h11v11H8zM16 8V5H5v11h3', shape = d => svg(`<path d="${d}" stroke-width="2"/>`, 18);
   const b = button(async () => {
@@ -797,7 +936,7 @@ function choose(...more) {
   $('say').replaceChildren(...[el('div', {class: 'headline'}, el('div', {}, el('h1', {}, a.name || TEXT.here), el('p', {class: 'about'}, [extent(a), a.lidar && a.lidar.length && fill(TEXT.lidar, {a: a.lidar.map(resolution).join('; ')}), minutes && lasting(minutes)].filter(Boolean).join(', '))), close()),
     ...news, broken ? alarm(fill(TEXT.broken, {e: broken})) : ready ? null : el('div', {}, el('p', {}, TEXT.loading), bar(loaded)), NOTEBOOK && GIVEN.slow && minutes > 3 ? el('p', {}, TEXT.slow) : null, el('div', {class: 'go'}, el('div', {class: 'what'}, choice, mine ? null : sizes), go)].filter(Boolean));
 }
-function away() { if (stage && current) stage.leave(); scan = current = null; document.title = TEXT.title; if (scans.size) pin(); }
+function away() { if (stage && current) stage.leave(); scan = current = coming = null; remember(null); document.title = TEXT.title; if (scans.size) pin(); }
 // `near`: a square that nearly meets one scanned before is moved to meet it
 async function pick(at, label = '', near = false) {
   const own = ++turns;
@@ -893,7 +1032,19 @@ async function unasked(own) {
 }
 function begin(r) {
   if (r.error) return choose(alarm(trouble(r.error)));
-  away(); running = r; r.seen = 0; centre = mine = about = null; enter('scan'); select(r.outline, 16, true); follow(r);
+  away(); running = r; remember(r); r.seen = 0; centre = mine = about = null; enter('scan'); select(r.outline, 16, true); follow(r);
+  if (MODE === 'web') awake();
+}
+// a phone or a tablet puts its screen out after half a minute, and the scan would stand still until somebody touched it
+let lit = false;
+async function awake() {
+  if (lit || !navigator.wakeLock) return;
+  lit = true;
+  let lock = null;
+  try { for (; running; await wait(1000)) if (!document.hidden && (!lock || lock.released)) lock = await navigator.wakeLock.request('screen'); }       // it is lost when the page is left, and asked for again
+  catch (e) { console.warn('the screen may go out during the scan:', e); }            // refused when the battery is low
+  if (lock) lock.release();
+  lit = false;
 }
 const stuck = (own, ...what) => { if (running === own) running = null; $('say').replaceChildren(heading(own), ...what, el('div', {class: 'pair'}, button(async () => begin(await asked('again', {id: own.id})), {}, TEXT.again), button(first, {}, TEXT.fresh))); };
 async function follow(own, misses = 0) {
@@ -917,7 +1068,7 @@ async function finished(own, r) {
   if (own !== running) return;
   running = null; earlier = [s, ...earlier.filter(k => k.id !== s.id)];
   if (room === 'place') { scan = s; rows = new Map(); select(null); const p = current; turn(s); return open(s.places.find(q => q.e === p.e && q.n === p.n) || p); }
-  turn(s);
+  turn(s, !inView);
   if (r.progress.error) $('notes').prepend(el('p', {}, fill(TEXT.broke, {e: r.progress.error})));
 }
 // in a notebook the page with the map is brought here first, so that its tab opens at once
@@ -948,8 +1099,22 @@ async function recall(s) {
   if (own !== turns) return;
   if (!r.error && r.progress.state !== 'done' && !r.ground.scanned) return begin(await asked('again', {id: s.id}));       // nothing of it is ready yet
   if (NOTEBOOK) { scan = s; enter('scan'); see(s.outline, 16, true); return ended(s, r); }
-  try { const got = scans.get(s.id) || await fetched(s.id); if (own === turns) { turn(got); see(got.outline, 16, true); } }
+  try { const got = scans.get(s.id) || await fetched(s.id); if (own === turns) turn(got); }
   catch (e) { console.error(e); if (own === turns) choose(alarm(TEXT.lost)); }
+}
+// A phone short of memory reads the page again by itself. The page then goes back to the scan that was open; but not twice, if that is what filled the memory.
+const OPEN = 'mound-enclosure-scanner', remember = s => { try { if (MODE === 'web') s ? sessionStorage.setItem(OPEN, JSON.stringify({id: s.id, name: s.name, km: s.km, km2: s.km2, outline: s.outline, tried: s.tried})) : sessionStorage.removeItem(OPEN); } catch (e) { /* this browser keeps nothing */ } };
+const before = () => { try { const s = MODE === 'web' && JSON.parse(sessionStorage.getItem(OPEN)); return s && !s.tried ? s : null; } catch (e) { return null; } };
+let coming = null;
+const underWay = s => $('say').replaceChildren(el('div', {class: 'headline'}, heading(s), close()), el('div', {}, el('p', {}, TEXT.loading), bar(loaded)));
+async function back(s) {
+  const own = ++turns;
+  coming = s; remember({...s, tried: true}); enter('scan'); underWay(s); select(s.outline, 16, true);
+  const made = await call('earlier').catch(() => []), r = await asked('look', {id: s.id});
+  if (own !== turns) return;
+  if (!r.ground || !r.ground.scanned) return first();
+  if (Array.isArray(made)) { earlier = made; frame(); past(); }
+  recall(s);
 }
 async function forget(s) {
   if (scans.has(s.id)) lift(scans.get(s.id));
@@ -972,8 +1137,8 @@ $('head').append(...ALONE ? [] : [close()]);
 $('more').append(button(() => picker.click(), {class: 'link'}, TEXT.own), picker, NOTEBOOK ? '' : el('span', {}, TEXT.studies + ' ', ...Object.entries({mounds: 'tumulus', enclosures: 'enclosure'}).flatMap(([k, name], i) => [i ? ', ' : '', el('a', {href: `https://github.com/ObuObuHub/${name}-lidar-detector`, target: '_blank', rel: 'noopener'}, TEXT.kinds[k].toLowerCase())])));
 $('views').firstChild.textContent = TEXT.views.map;
 wear('relief');
-if (ALONE) { const s = put({id: 'here', ...GIVEN.scan}); if (!s.romania) $('views').hidden = true; turn(s); map.fitBounds(L.latLngBounds(s.outline.flat()), {paddingTopLeft: [16, 60], paddingBottomRight: [16, 30], animate: false}); }
-else first();
+if (ALONE) { const s = put({id: 'here', ...GIVEN.scan}); if (!s.romania) $('views').hidden = true; turn(s); }
+else before() ? back(before()) : first();
 })();
 </script>
 </body>
