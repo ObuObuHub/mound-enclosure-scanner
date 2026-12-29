@@ -87,11 +87,11 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 .dot i { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; border: 4px solid; box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 1.5px var(--ink); }
 
 /* across the map: the satellite picture or the military map on its left, the relief on its right */
-#curtain { position: absolute; top: 0; bottom: 0; width: 0; z-index: 690; touch-action: none; cursor: ew-resize; }
+#curtain { position: absolute; top: 0; bottom: 0; left: 0; width: 0; z-index: 690; touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; cursor: ew-resize; }
 #curtain::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1.5px; width: 3px; background: #fff; box-shadow: 0 0 0 1px rgba(31,40,45,.55); }
-#curtain::after { content: ""; position: absolute; top: 0; bottom: 0; left: -9px; width: 18px; }
-@media (pointer: coarse) { #curtain::after { left: -20px; width: 40px; } }
+#curtain::after { content: ""; position: absolute; top: 0; bottom: 0; left: -16px; width: 32px; }
 #curtain i { position: absolute; left: -18px; top: calc(50% - 18px); width: 36px; height: 36px; border-radius: 8px; background: var(--ink); color: #fff; box-shadow: 0 0 0 1.5px #fff, 0 1px 6px rgba(31,40,45,.5); display: grid; place-items: center; }
+@media (any-pointer: coarse) { #curtain::after { left: -24px; width: 48px; } #curtain i { left: -22px; top: calc(50% - 22px); width: 44px; height: 44px; } }
 #app #curtain:focus-visible { outline: none; }
 #curtain:focus-visible i { outline: 3px solid var(--ditch); }
 
@@ -492,25 +492,32 @@ function see(rings, maxZoom, fill = false) {
   guided = false;
 }
 $('fold').append(svg('<path d="M5 15l7-7 7 7"/>', 15));
-const tuck = yes => { folded = yes; app.classList.toggle('folded', yes); $('fold').setAttribute('aria-expanded', !yes); };
+const tuck = yes => { folded = yes; app.classList.toggle('folded', yes); $('fold').setAttribute('aria-expanded', !yes); part(); };
 $('fold').addEventListener('click', () => tuck(!folded));
 
 // ── the satellite picture or the military map beside the relief: a line across the map that is drawn aside ──
-let share = .5;               // how far across the free part of the map the line stands
+let share = 0;                // how far across the map the line stands; at first in the middle of what the panel leaves free
+const REACH = 24, held = x => Math.round(Math.max(REACH, Math.min(map.getSize().x - aside() - REACH, x)));       // never so close to an edge, or under the panel, that its handle could not be taken again
 function part() {
-  const bare = view === 'relief' || room === 'place', x = Math.round(share * (map.getSize().x - aside())), cut = bare ? '' : `inset(-100000px -100000px -100000px ${map.containerPointToLayerPoint([x, 0]).x}px)`;
-  $('curtain').hidden = bare; $('curtain').style.left = x + 'px'; $('curtain').setAttribute('aria-valuenow', Math.round(100 * share));
+  const bare = view === 'relief' || room === 'place', wide = map.getSize().x, free = wide - aside();
+  if (!share && wide) share = free / wide / 2;
+  const x = held(share * wide), cut = bare ? '' : `inset(-100000px -100000px -100000px ${map.containerPointToLayerPoint([x, 0]).x}px)`;
+  $('curtain').hidden = bare; L.DomUtil.setPosition($('curtain'), L.point(x, 0)); $('curtain').setAttribute('aria-valuenow', Math.round(100 * x / free));
   ['relief', 'zones'].forEach(p => { map.getPane(p).style.clipPath = cut; }); map.getPane('names').style.clipPath = view === 'old' && map.getZoom() >= 11 ? cut : '';       // from close by an old map has names of its own
 }
 map.on('move zoomend viewreset resize', part);
 $('curtain').setAttribute('aria-label', TEXT.curtain); $('curtain').firstChild.append(svg('<path d="M7 5v14M12 5v14M17 5v14"/>', 20));
-const draw = to => { share = Math.max(0, Math.min(1, to)); part(); };
-let grip = null;              // where the line is held
 map.getContainer().append($('curtain')); L.DomEvent.disableClickPropagation($('curtain'));
-$('curtain').addEventListener('pointerdown', e => { e.preventDefault(); $('curtain').setPointerCapture(e.pointerId); grip = parseFloat($('curtain').style.left) - e.clientX; });
-$('curtain').addEventListener('pointermove', e => { if (grip != null) draw((e.clientX + grip) / (map.getSize().x - aside())); });
-['pointerup', 'pointercancel'].forEach(k => $('curtain').addEventListener(k, () => { grip = null; }));
-$('curtain').addEventListener('keydown', e => { const by = {ArrowLeft: -.02, ArrowRight: .02}[e.key]; if (by) { e.preventDefault(); draw(share + by); } });
+const draw = x => { share = held(x) / map.getSize().x; part(); };
+// it is pulled by the code that pulls the map, so that it follows a mouse or a finger as well as the map does
+const pull = new L.Draggable($('curtain'), $('curtain'), true); pull.enable();
+pull.on('predrag', () => { pull._newPos = L.point(held(pull._newPos.x), 0); }).on('drag', () => draw(pull._newPos.x));
+$('curtain').addEventListener('pointerdown', e => $('curtain').setPointerCapture(e.pointerId));
+$('curtain').addEventListener('keydown', e => { const by = {ArrowLeft: -.02, ArrowRight: .02}[e.key]; if (by) { e.preventDefault(); draw((share + by) * map.getSize().x); } });
+// A place that lies under it opens with a click all the same, and a distance can be measured there. On anything else of it a finger only pulls: the phone is told not to take that for a gesture of its own.
+const beneath = ({clientX: x, clientY: y}) => { if (measuring) return map.getContainer(); const t = document.elementsFromPoint(x, y).find(t => !t.closest('#curtain')); return t && t.closest('.leaflet-interactive'); };
+$('curtain').addEventListener('touchstart', e => { if (!beneath(e.touches[0])) e.preventDefault(); }, {passive: false});
+$('curtain').addEventListener('click', e => { const t = !pull._moved && beneath(e); if (t) { map.dragging._draggable._moved = false; t.dispatchEvent(new MouseEvent('click', e)); } });       // the map takes no click after it was pulled, until it is pressed again
 
 // ── a distance ──
 let measuring = false, from = null, line = null;
