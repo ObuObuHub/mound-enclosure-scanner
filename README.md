@@ -4,9 +4,10 @@ Finds burial mounds and earthwork enclosures in LiDAR and other terrain models: 
 
 ## [Open the scanner](https://obuobuhub.github.io/mound-enclosure-scanner/)
 
-It runs in your browser, on a computer, a tablet or a phone, with nothing to install. The map is the relief of the whole
-country, with a slider that lays satellite pictures or old military maps over it: Romanian 1:20,000 (1916–1959), Soviet 1:50,000 and
-Austrian 1:200,000 (1910).
+It runs in your browser, on a computer, a tablet or a phone, with nothing to install, in English or
+[Romanian](https://obuobuhub.github.io/mound-enclosure-scanner/?lang=ro). The map is the relief of the whole country, with a slider
+that lays satellite pictures or old military maps over it: Romanian 1:20,000 (1916–1959), Soviet 1:50,000 and Austrian 1:200,000
+(1910).
 
 [![The relief of Romania beside the military maps of 1916–1959](assets/figs/country.jpg)](https://obuobuhub.github.io/mound-enclosure-scanner/)
 

@@ -15,23 +15,13 @@ GRIDS = (".tif", ".tiff", ".asc", ".img", ".vrt")
 COARSEST = 5.5                  # m; between cells that wide the heights are interpolated
 MOST = 400                      # km2 at a time
 KNOTS = np.linspace(0, 1000, 21)
-PROBLEMS = {
-    "library": "Reading your own terrain needs one more library: pip install rasterio",
-    "unreadable": "{file} could not be read as a terrain model. Use a GeoTIFF or an ASCII grid.",
-    "crs": "{file} does not say which coordinate system it uses. Save it from QGIS as a GeoTIFF.",
-    "units": "{file} is measured in {unit}; the scanner needs metres.",
-    "coarse": "The cells of {file} are {cell} m wide; the scanner needs 5 m or finer.",
-    "whole": "{file} holds whole numbers, not heights to the centimetre.",
-    "large": "This terrain covers {km2} km²; the scanner takes up to {most} km² at a time. Cut out a part of it in QGIS.",
-    "empty": "There are no heights in {file}.",
-}
 
 
 class TerrainError(ValueError):
-    """A file the scanner cannot use, and why."""
+    """A file the scanner cannot use, and why: one of the problems that words.js puts into words."""
 
     def __init__(self, problem, **about):
-        super().__init__(PROBLEMS[problem].format(**about))
+        super().__init__(" ".join([problem, *(f"{k}={v}" for k, v in about.items())]))
         self.problem, self.about = problem, about
 
 
@@ -72,7 +62,7 @@ class Grid:
             raise TerrainError("crs", file=name)
         self.cell = math.sqrt(abs((x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0])))
         if self.cell > COARSEST:
-            raise TerrainError("coarse", file=name, cell=f"{round(self.cell, 1):g}")
+            raise TerrainError("coarse", file=name, cell=round(self.cell, 1))
 
     def to70(self, x, y):
         for step in self._back:
@@ -172,7 +162,7 @@ def cut(paths, folder, report=lambda share: None):
         if whole is not None and np.isfinite(whole).any():
             measured += float(np.isfinite(whole).mean())
             if measured > MOST:
-                raise TerrainError("large", km2=f"more than {MOST}", most=MOST)
+                raise TerrainError("larger", most=MOST)
             np.save(os.path.join(folder, f"{kn}_{ke}.npy"), whole)
         report((done + 1) / len(squares))
     if not measured:

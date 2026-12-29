@@ -63,7 +63,7 @@ def shown(s, have=()):
     parts = [{"name": name, "bounds": bounds, "relief": pictures.text(image), "heights": {**reading, "data": pictures.text(packed)}}
              for name, bounds, image, reading, packed in s.parts(have)]
     return {**heading(s), "when": s.when, "places": places, "sites": _on_the_map(s.sites or []), "ground": s.ground(), "parts": parts, "projection": pictures.projection(s.box),
-            "whole": s.state == "done", "register": s.sites is not None, "control": s.ordinary, "files": {kind: pictures.text(content) for kind, content in export.made(s, places).items()}}
+            "whole": s.state == "done", "register": s.sites is not None, "control": s.ordinary, "files": {language: {kind: pictures.text(content) for kind, content in export.made(s, places, language).items() if kind != "csv"} for language in export.WORDS}}
 
 
 def _on_the_map(sites):
@@ -196,7 +196,7 @@ class App:
             about = own.cut(paths, self._terrain(id), lambda share: state.update(share=round(share, 3)))
             answer = {"id": id, "name": about["name"], "km2": about["km2"], "minutes": self._minutes(scan.pieces(about["box"])), "outline": about["outline"], "guessed": about["guessed"]}
         except own.TerrainError as e:
-            answer = {"error": str(e)}
+            answer = {"error": str(e), "problem": e.problem, "about": e.about}
         except Exception as e:
             import traceback
             traceback.print_exc()

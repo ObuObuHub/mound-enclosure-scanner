@@ -42,7 +42,7 @@ function groundView({TEXT, fill, num, el, still, tiles, seen}) {
   }
 
   // ── drawing ──
-  const canvas = el('canvas', {tabindex: 0, role: 'img', 'aria-label': TEXT.turn}), gl = canvas.getContext('webgl2');
+  const canvas = el('canvas', {tabindex: 0, role: 'img'}), gl = canvas.getContext('webgl2');
   if (!gl) throw new Error('no WebGL 2 here');
   const program = gl.createProgram(), exact = 'precision highp float; precision highp int; precision highp sampler2D;';
   [[gl.VERTEX_SHADER, `#version 300 es
@@ -148,7 +148,6 @@ function groundView({TEXT, fill, num, el, still, tiles, seen}) {
     north: el('b', {}, 'N'), side: el('b', {class: 'side'}), note: el('small', {class: 'note'}), credit: el('small', {class: 'credit'}), times: el('span'), slide: el('input', {type: 'range', min: 1, max: 20, on: {input: () => said()}}),
     keep: tool('keep', () => picture()), larger: tool('larger', () => flip()), profile: el('div', {class: 'profile'})
   };
-  named(set.keep, TEXT.picture, 'M11 3v11M6 9l5 5 5-5M4 19h14');
   const scene = el('div', {class: 'scene'}, canvas, set.north, set.side, set.note, set.credit, el('label', {class: 'times'}, set.times, set.slide), el('div', {class: 'tools'}, set.keep, set.larger));
   const LIGHT = [-.612, .612];                                // from the upper left, about 30 degrees above the horizon
   let g = null, place = null, home = null, turn = 0, tilt = 90, zoom = 1, aim = [0, 0], view = 'relief', corners = [], lines = 1, frame = null, met = false;
@@ -307,9 +306,9 @@ function groundView({TEXT, fill, num, el, still, tiles, seen}) {
 
   // ── large: in the place of the map ──
   let big = false;
+  const sized = () => named(set.larger, big ? TEXT.smaller : TEXT.larger, big ? 'M5 5l12 12M17 5L5 17' : 'M13 4h5v5M9 18H4v-5M18 4l-6 6M4 18l6-6');
   function settle() {
-    named(set.larger, big ? TEXT.smaller : TEXT.larger, big ? 'M5 5l12 12M17 5L5 17' : 'M13 4h5v5M9 18H4v-5M18 4l-6 6M4 18l6-6');
-    home.more.replaceChildren(set.profile);
+    sized(); home.more.replaceChildren(set.profile);
     (big ? seen.stand : home.view).append(scene); seen.large(big); draw();
   }
   function flip() { big = !big; if (!big) { zoom = 1; aim = [0, 0]; } settle(); set.larger.focus({preventScroll: true}); }
@@ -336,8 +335,15 @@ function groundView({TEXT, fill, num, el, still, tiles, seen}) {
     set.slide.value = Math.round(Math.max(1, Math.min(14, .13 * g.half / Math.max(g.common[1] - g.common[0], .1))));      // low banks are raised more, so that their form can be read
     wear(view);
   }
+  // what is written on it, in the language that the page speaks now
+  function speak() {
+    canvas.setAttribute('aria-label', TEXT.turn); named(set.keep, TEXT.picture, 'M11 3v11M6 9l5 5 5-5M4 19h14'); sized();
+    set.credit.textContent = tiles[view].credit; if (set.note.textContent) set.note.textContent = TEXT.noMap;
+    if (g) { scale(); said(); }
+  }
+  speak();
   return {
-    leave, wear,
+    leave, wear, speak,
     show(p, ground, view, more) {
       const again = place && place.e === p.e && place.n === p.n;
       home = {view, more}; place = p;
