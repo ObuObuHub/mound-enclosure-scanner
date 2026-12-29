@@ -1,9 +1,11 @@
-"""Relief of the rest of Romania, worked back from shaded pictures.
+"""Terrain of the rest of Romania, beyond the tiles of LAKI III: heights where LAKI II was flown, elsewhere relief worked back from shaded
+pictures.
 
-Heights can be downloaded only for the LAKI III area. RO-LiDAR GeoQuickView (A. Hegyi, arXiv:2606.08876) shows the terrain models
-that ANCPI has published for the whole country as relief lit from the north-west. How bright a spot is tells how much the ground
-there leans towards the light, so shapes up to some 300 m across can be worked back from the pictures. The lay of the land beyond
-that comes from a public elevation model with 30 m cells (AWS Terrain Tiles).
+The heights of LAKI II (Arad, Bihor, Hunedoara, part of Alba) come from Mapterhorn, a public web map of elevation. For the other counties
+no heights can be downloaded. RO-LiDAR GeoQuickView (A. Hegyi, arXiv:2606.08876) shows the terrain models that ANCPI has published for the
+whole country as relief lit from the north-west. How bright a spot is tells how much the ground there leans towards the light, so shapes up
+to some 300 m across can be worked back from the pictures. The lay of the land beyond that comes from a public elevation model with 30 m
+cells (AWS Terrain Tiles).
 """
 import collections
 import functools
@@ -43,7 +45,9 @@ LAYERS = (                  # the finest first; each fills what the ones before 
     Layer("3", _LAKI2, "Banat_3_5_H_tif", 16, 146.3, 209, (20.03, 44.29, 23.06, 46.42)),
     Layer("5", _ANCPI, "Ro5m", 15, 160, 345, (19.63, 43.37, 30.37, 48.16)),
 )
-HEIGHTS = "0.5"             # LAKI III, whose heights are read from the tiles
+HEIGHTS = "0.5"             # LAKI III and LAKI II, whose heights are read
+LIDAR = "0.5", "1", "1+5"   # airborne LiDAR; "1+5": the surveys of the river basins (ANCPI, sources of the national terrain model)
+LAKI2 = "https://tiles.mapterhorn.com/{}/{}/{}.webp"        # heights as colours, 512 pixels a side; at level 15, 1.65 m a pixel, in steps of 6 cm
 _HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -64,6 +68,18 @@ def bare(n, e):
     """Is this square kilometre one of those that LAKI III was published without? They are straight strips, 900 m wide, across the
     survey and squares along its border."""
     return (n, e) in _strips()
+
+
+@functools.lru_cache(1)
+def west():
+    """The squares of the web map (level 15) that lie wholly inside LAKI II: row -> runs of columns, for the page as well."""
+    with open(os.path.join(_HERE, "west.json")) as f:
+        return json.load(f)
+
+
+def flown(row, col):
+    """Does this square of the web map (level 15) lie wholly inside LAKI II?"""
+    return any(a <= col <= b for a, b in west().get(str(row), ()))
 
 
 def zone(lat, lon):
@@ -95,6 +111,11 @@ class Pictures:
             return np.full_like(lean[inner], np.nan), lean[inner], layer[inner]
         z = _shapes(np.nan_to_num(lean)) + (yield from self._land(west, south, east, north))
         return np.where(np.isfinite(lean[inner]), z, np.nan).astype(np.float32), lean[inner], layer[inner]
+
+    def heights(self, west, south, east, north):
+        """Heights of a rectangle in cells of 2 m where LAKI II has them; NaN elsewhere."""
+        z = yield from self._sampled(LAKI2.format(15, "{x}", "{y}"), "laki2", 15, _elevation, west, south, east, north, CELL, 512, flown)
+        return z.astype(np.float32)
 
     # ── slope towards the light ──────────────────────────────────────────────────────────────────────────────────
     def _lean(self, west, south, east, north, report=lambda share: None):
@@ -140,16 +161,16 @@ class Pictures:
             size, Image.AFFINE, (k, 0, 0, 0, k, 1), Image.BILINEAR))
 
     # ── web maps ─────────────────────────────────────────────────────────────────────────────────────────────────
-    def _sampled(self, address, name, zoom, read, west, south, east, north, cell):
-        """A web map brought to square cells of `cell` m in Stereo 70, between its four nearest pixels."""
+    def _sampled(self, address, name, zoom, read, west, south, east, north, cell, side=256, there=lambda row, col: True):
+        """A web map, its squares `side` pixels wide, brought to cells of `cell` m in Stereo 70, between its four nearest pixels."""
         from . import pictures
         h, w, knots = round((north - south) / cell), round((east - west) / cell), 33
         e, n = np.meshgrid(np.linspace(west, east, knots), np.linspace(north, south, knots))
         x, y = pictures.to_mercator.transform(e, n)
-        pixel = 2 * EDGE / 256 / 2 ** zoom
+        pixel = 2 * EDGE / side / 2 ** zoom
         col, row = (x + EDGE) / pixel, (EDGE - y) / pixel
-        i0, i1, j0, j1 = (int(v) // 256 for v in (col.min() - 1, col.max() + 1, row.min() - 1, row.max() + 1))
-        places = [(j, i) for j in range(j0, j1 + 1) for i in range(i0, i1 + 1)]
+        i0, i1, j0, j1 = (int(v) // side for v in (col.min() - 1, col.max() + 1, row.min() - 1, row.max() + 1))
+        places = [(j, i) for j in range(j0, j1 + 1) for i in range(i0, i1 + 1) if there(j, i)]
         if "/tile/" in address:
             for top in range(j0 // LISTED * LISTED, j1 + 1, LISTED):
                 for left in range(i0 // LISTED * LISTED, i1 + 1, LISTED):
@@ -160,14 +181,14 @@ class Pictures:
         if not places:
             return np.full((h, w), np.nan)
         parts = yield "pictures", address, name, zoom, places, read
-        whole = np.full((256 * (j1 - j0 + 1), 256 * (i1 - i0 + 1)), np.nan, np.float32)
+        whole = np.full((side * (j1 - j0 + 1), side * (i1 - i0 + 1)), np.nan, np.float32)
         for j, i in reversed(places):
             part = parts.pop()
             if part is not None:
-                whole[256 * (j - j0):256 * (j - j0 + 1), 256 * (i - i0):256 * (i - i0 + 1)] = part
+                whole[side * (j - j0):side * (j - j0 + 1), side * (i - i0):side * (i - i0 + 1)] = part
         spread = lambda a: np.asarray(Image.fromarray(a.astype(np.float32)).transform(
             (w, h), Image.AFFINE, ((knots - 1) / w, 0, 0.5, 0, (knots - 1) / h, 0.5), Image.BILINEAR))
-        cs, rs, out = spread(col - 256 * i0), spread(row - 256 * j0), np.empty((h, w))
+        cs, rs, out = spread(col - side * i0), spread(row - side * j0), np.empty((h, w))
         for top in range(0, h, 256):                         # strip by strip: a phone has little memory
             strip = slice(top, top + 256)
             c, r = cs[strip] - 0.5, rs[strip] - 0.5

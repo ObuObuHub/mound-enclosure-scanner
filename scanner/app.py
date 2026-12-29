@@ -39,7 +39,21 @@ def page(given):
 
 def map_page(done):
     """What was found, as a page that opens anywhere without the scanner."""
-    return page({"mode": "file", "scan": shown(done)})
+    return page({"mode": "file", "scan": shown(done), **({"zones": shaded.zones(), "names": names(done.box), "west": shaded.west()} if done.romania else {})})
+
+
+def names(box=None, beyond=30000):
+    """The towns and villages that the map names (see country.js): the larger first, `counts` of which are seats of counties, and those or
+    towns. With a box, only the ones at most `beyond` metres outside it."""
+    with open(os.path.join(HERE, "names.json"), encoding="utf-8") as f:
+        every = json.load(f)
+    if box is None:
+        return every
+    places = every["places"].split(";")
+    at = np.array([p.split(",")[1:] for p in places], float) / 1000 + (43, 20)
+    e, n = pictures.from_wgs.transform(at[:, 1], at[:, 0])
+    near = np.flatnonzero((e > box[0] - beyond) & (n > box[1] - beyond) & (e < box[2] + beyond) & (n < box[3] + beyond))
+    return {"counts": [int((near < c).sum()) for c in every["counts"]], "places": ";".join(places[i] for i in near)}
 
 
 def shown(s, have=()):
@@ -78,7 +92,7 @@ class App:
             shutil.rmtree(f, ignore_errors=True)
 
     def setup(self, mode):
-        return {"mode": mode, "slow": self.device == "cpu", "zones": shaded.zones()}
+        return {"mode": mode, "slow": self.device == "cpu", "zones": shaded.zones(), "names": names(), "west": shaded.west()}
 
     def answer(self, name, args):
         try:

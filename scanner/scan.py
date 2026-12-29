@@ -101,10 +101,17 @@ def reading(piece, tiles, around, report=lambda share: None):
         beyond = area.beyond(lambda n, e: tiles.exists(n, e) and not shaded.bare(n, e))
         if beyond.any():
             try:
-                where = area.beside(beyond)
-                part = area.cut(*where)                             # the pictures are read only there
-                z, _, layer = yield from tiles.pictures.steps(*part.extent, report)
-                part.complete(z, layer, beyond[where])
+                part = area.cut(*(where := area.beside(beyond)))
+                z = yield from tiles.pictures.heights(*part.extent)
+                part.z[beyond[where]] = z[beyond[where]]
+                beyond &= np.isnan(area.z)
+            except DownloadError as e:                              # then the pictures of the same ground are read
+                print(e, flush=True)
+            try:
+                if beyond.any():
+                    part = area.cut(*(where := area.beside(beyond)))    # the pictures are read only there
+                    z, _, layer = yield from tiles.pictures.steps(*part.extent, report)
+                    part.complete(z, layer, beyond[where])
             except DownloadError as e:
                 print(e, flush=True)
                 lost = True
@@ -385,12 +392,14 @@ class Scan:
 
     def ground(self):
         """km2 asked for, scanned, without terrain data and not downloaded; the resolution of the terrain model in m, that of the largest part
-        first; and the squares that were not scanned."""
+        first; the surveys whose heights were read; and the squares that were not scanned."""
         with self._lock:
             squares = [(piece, *s) for piece, r in self.results.items() for s in r["squares"]]
         km = {"asked": self.mine["km2"] if self.mine else km2(self.pieces), "scanned": 0.0, "nodata": 0.0, "failed": 0.0}
-        missing, lidar = [], {}
+        missing, lidar, surveys = [], {}, set()
         for (w, s, a, b), n, e, state, share, size, cell in squares:
+            if share and cell == shaded.HEIGHTS and not self.mine:
+                surveys.add("LAKI III" if self.tiles.exists(n, e) and not shaded.bare(n, e) else "LAKI II, from Mapterhorn")
             lidar[cell] = lidar.get(cell, 0) + share * size
             km["failed" if state == "failed" else "scanned"] += size if state == "failed" else share * size
             km["nodata"] += 0 if state == "failed" else (1 - share) * size
@@ -399,7 +408,7 @@ class Scan:
                 missing.append({"state": state, "outline": pictures.outline(*corners)})
         if self.mine:                                   # around files that are not in Stereo 70 the squares are never full
             km, missing, lidar = {**km, "nodata": 0.0}, [], {}
-        return {**{k: round(v, 2) for k, v in km.items()}, "lidar": [cell for cell, v in sorted(lidar.items(), key=lambda p: -p[1]) if v >= 0.02], "missing": missing}
+        return {**{k: round(v, 2) for k, v in km.items()}, "lidar": [cell for cell, v in sorted(lidar.items(), key=lambda p: -p[1]) if v >= 0.02], "surveys": sorted(surveys), "missing": missing}
 
     @property
     def pace(self):

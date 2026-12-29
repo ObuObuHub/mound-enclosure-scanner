@@ -1,4 +1,4 @@
-/* The ground from close by. LAKI III was measured twice a metre and the scanner reads it in cells of 2 m. The relief pictures that RO-LiDAR
+/* The ground from close by. LAKI II and III measured it twice a metre and the scanner reads it in cells of 2 m. The relief pictures that RO-LiDAR
    made of the same measurements, lit from the north-west in points of 0.86 m, give back what is narrower: furrows, paths, the edge of a ditch. */
 
 // mean over the square of 2r + 1 cells; at the border, over the cells that exist
@@ -14,31 +14,62 @@ function mean(a, n, r) {
 }
 
 const detail = (() => {
-  const SIDE = 256, WORLD = 20037508.342789244, POINT = 2 * WORLD / 2 ** 17 / SIDE, GAIN = 209, MOST = 6, KEPT = 200;      // GAIN: greys for a slope of 1; MOST: pictures asked for at a time
-  const COUNTIES = {DJ: [22.767, 43.663, 24.281, 44.753], MH: [21.735, 43.912, 23.673, 45.29], GJ_917: [22.516, 44.532, 23.883, 45.377], CS_917: [21.228, 44.525, 22.789, 45.713]};
+  const SIDE = 256, WORLD = 20037508.342789244, POINT = 2 * WORLD / 2 ** 17 / SIDE, GAIN = 209, LEVEL = 146, MOST = 6, KEPT = 200;      // GAIN: greys for a slope of 1, LEVEL: of level ground; MOST: pictures asked for at a time
+  const ANCPI = 'wCvLzGFkz06gCfBg', LAKI2 = 'Q2Kmg0bQDn3rySgn';
+  const COUNTIES = {DJ: [ANCPI, 22.767, 43.663, 24.281, 44.753], MH: [ANCPI, 21.735, 43.912, 23.673, 45.29], GJ_917: [ANCPI, 22.516, 44.532, 23.883, 45.377], CS_917: [ANCPI, 21.228, 44.525, 22.789, 45.713],
+    AR: [LAKI2, 20.67, 45.86, 22.77, 46.70], BH: [LAKI2, 21.37, 46.36, 22.83, 47.61], HD: [LAKI2, 22.32, 45.23, 23.60, 46.37], AB: [LAKI2, 22.66, 45.44, 23.82, 46.59]};
   const had = new Map(), line = [];
-  let asked = 0;
+  let asked = 0, west = async () => ({});
 
-  async function picture(county, x, y) {
+  async function picture(address, side) {
     if (asked < MOST) asked++; else await new Promise(go => line.push(go));
     try {
-      const r = await fetch(`https://tiles.arcgis.com/tiles/wCvLzGFkz06gCfBg/arcgis/rest/services/${county}/MapServer/tile/17/${y}/${x}`);
+      const r = await fetch(address);
       if (!r.ok) return null;
       const image = await createImageBitmap(await r.blob()), sheet = document.createElement('canvas');
-      sheet.width = sheet.height = SIDE;
+      sheet.width = sheet.height = side;
       const pen = sheet.getContext('2d', {willReadFrequently: true});
       pen.drawImage(image, 0, 0);
-      return pen.getImageData(0, 0, SIDE, SIDE).data;
+      return pen.getImageData(0, 0, side, side).data;
     } finally { line.length ? line.shift()() : asked--; }
+  }
+  // Where LAKI II was flown its heights can be had (see shaded.py), here in points of 0.83 m and steps of 3 cm. The steps are evened out within
+  // themselves and the ground is lit like the pictures, which for these counties are pressed small and show blocks on level fields.
+  // Four squares of the map share a file.
+  const files = new Map();
+  function file(x, y) {
+    const key = x + '/' + y;
+    if (!files.has(key)) files.set(key, picture(`https://tiles.mapterhorn.com/16/${key}.webp`, 2 * SIDE).then(d => {
+      if (!d) return null;
+      const n = 2 * SIDE, z = Float32Array.from({length: n * n}, (_, k) => d[4 * k] * 256 + d[4 * k + 1] + d[4 * k + 2] / 256 - 32768), out = new Uint8ClampedArray(n * n);
+      for (let k = 1; k < z.length; k++) if (k % n && Math.abs(z[k] - z[k - 1]) > 99) return null;      // private browsing may alter what is read back from a picture: greys bear it, heights do not
+      const t = mean(z, n, 1).map((v, k) => Math.max(z[k] - 1 / 64, Math.min(z[k] + 1 / 64, v))), cell = POINT / Math.cosh(Math.PI * (1 - (y + .5) / 2 ** 15));
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        const a = Math.max(0, j - 1), b = Math.min(n - 1, j + 1), c = Math.max(0, i - 1), e = Math.min(n - 1, i + 1);
+        out[i * n + j] = LEVEL + GAIN * ((t[i * n + b] - t[i * n + a]) / (b - a) + (t[e * n + j] - t[c * n + j]) / (e - c)) / cell / Math.SQRT2;
+      }
+      return out;
+    }).catch(e => { files.delete(key); throw e; }));
+    if (files.size > KEPT / 4) files.delete(files.keys().next().value);
+    return files.get(key);
+  }
+  async function raised(x, y) {
+    if (!((await west())[y >> 2] || []).some(([a, b]) => a <= x >> 2 && x >> 2 <= b)) return null;
+    const all = await file(x >> 1, y >> 1), grey = new Uint8Array(SIDE * SIDE), from = (y & 1) * SIDE * 2 * SIDE + (x & 1) * SIDE;
+    if (!all) return null;
+    for (let i = 0; i < SIDE; i++) grey.set(all.subarray(from + i * 2 * SIDE, from + i * 2 * SIDE + SIDE), i * SIDE);
+    return {grey, known: new Uint8Array(SIDE * SIDE).fill(1), whole: true};
   }
   // one square of the map: its greys, and 1 where there are any
   async function made(x, y) {
+    const own = await raised(x, y);
+    if (own) return own;
     const lon = v => (v * SIDE * POINT / WORLD - 1) * 180, lat = v => Math.atan(Math.sinh(Math.PI * (1 - v * SIDE * POINT / WORLD))) * 180 / Math.PI;
     const grey = new Uint8Array(SIDE * SIDE), known = new Uint8Array(SIDE * SIDE);
     let left = SIDE * SIDE;
-    for (const [county, [w, s, e, n]] of Object.entries(COUNTIES)) {
+    for (const [county, [owner, w, s, e, n]] of Object.entries(COUNTIES)) {
       if (!left || lon(x + 1) < w || lon(x) > e || lat(y) < s || lat(y + 1) > n) continue;
-      const d = await picture(county, x, y);
+      const d = await picture(`https://tiles.arcgis.com/tiles/${owner}/arcgis/rest/services/${county}/MapServer/tile/17/${y}/${x}`, SIDE);
       if (d) for (let k = 0; k < grey.length; k++) if (!known[k] && d[4 * k + 3] > 127) { grey[k] = d[4 * k]; known[k] = 1; left--; }
     }
     return left < SIDE * SIDE ? {grey, known, whole: !left} : null;
@@ -102,5 +133,7 @@ const detail = (() => {
     }
     return {...g, z: g.z.map((v, k) => v + more[k])};
   }
-  return {lit, paint, sharpen};
+  // get: gives the squares of the web map (level 15) that lie wholly inside LAKI II, row by row
+  const told = get => { let had; west = () => had ??= get().catch(e => { had = null; throw e; }); };
+  return {lit, paint, sharpen, told};
 })();

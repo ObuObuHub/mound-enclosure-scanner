@@ -1,7 +1,7 @@
 // The scanner in the browser. Python runs here (Pyodide) with the files of this folder; ONNX Runtime answers for the networks, on the
 // graphics card where the browser lets it, and circles.wasm counts the votes for circles of ditch.
 const PYTHON = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/', NETWORKS = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/', HOME = new URL('..', import.meta.url).href;
-const FILES = '__init__ app enclosures export measure mounds own pictures record relief scan shaded steps tiles'.split(' ').map(n => n + '.py').concat('communes.npz', 'resolution.geojson', 'strips.json', 'index.html', 'leaflet.js', 'leaflet.css', 'detail.js', 'ground.js');
+const FILES = '__init__ app enclosures export measure mounds own pictures record relief scan shaded steps tiles'.split(' ').map(n => n + '.py').concat('communes.npz', 'resolution.geojson', 'names.json', 'strips.json', 'west.json', 'index.html', 'leaflet.js', 'leaflet.css', 'detail.js', 'country.js', 'ground.js');
 const ENGINE = ['engine.py', 'mounds.json', 'enclosures.json', 'heights.json'];
 const wait = ms => new Promise(go => setTimeout(go, ms));
 const tell = (what, more) => postMessage({tell: what, ...more});

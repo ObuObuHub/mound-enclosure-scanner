@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mound and enclosure scanner</title>
-<meta name="description" content="Finds burial mounds and earthwork enclosures in the LiDAR terrain of Romania.">
+<meta name="description" content="Finds burial mounds and earthwork enclosures in LiDAR and other terrain models of Romania.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="leaflet.css">
@@ -31,14 +31,15 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #app:not(.sheet, .folded) { --aside: 372px; }
 #left { position: relative; min-width: 0; min-height: 0; z-index: 0; }
 #map { position: absolute; inset: 0; background: var(--relief); font: inherit; z-index: 0; cursor: crosshair; }
-#top { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: calc(12px + var(--aside)); z-index: 2; display: flex; justify-content: center; gap: 10px; pointer-events: none; }
-#top > * { pointer-events: auto; box-shadow: 0 1px 5px rgba(31,40,45,.4); }
-.lost { position: absolute; top: calc(66px + env(safe-area-inset-top)); left: calc((100% - var(--aside)) / 2); transform: translateX(-50%); z-index: 2; background: #fff; border-radius: 4px; padding: 8px 14px; white-space: nowrap; box-shadow: 0 1px 5px rgba(31,40,45,.4); }
-.phone #lost { top: calc(110px + env(safe-area-inset-top)); }
+#top { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; right: calc(12px + var(--aside)); z-index: 2; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; pointer-events: none; }
+#top > :not(#ages) { pointer-events: auto; box-shadow: 0 1px 5px rgba(31,40,45,.4); }
+.lost { position: absolute; top: calc(106px + env(safe-area-inset-top)); left: calc((100% - var(--aside)) / 2); transform: translateX(-50%); z-index: 2; background: #fff; border-radius: 4px; padding: 8px 14px; white-space: nowrap; box-shadow: 0 1px 5px rgba(31,40,45,.4); }
+.phone #lost { top: calc(150px + env(safe-area-inset-top)); }
 #views { display: flex; border-radius: 22px; background: #fff; padding: 3px; }
 #app #views button { height: 36px; padding: 0 14px; border: 0; border-radius: 18px; background: none; }
-#app #views button[aria-checked=true] { background: var(--ink); color: #fff; }
-[data-room=find] #top { display: none; }
+#app #views button[aria-checked=true], #app #ages button[aria-checked=true] { background: var(--ink); color: #fff; }
+#ages { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: inherit; gap: 6px; }
+#app #ages button { height: 32px; padding: 0 13px; border: 0; border-radius: 16px; font-size: 15px; box-shadow: 0 1px 5px rgba(31,40,45,.4); pointer-events: auto; }
 #app:not([data-room=result]):not([data-room=place]) :is(#ran, .ruler) { display: none; }
 #app #ran { height: 42px; border: 0; border-radius: 21px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 13px; color: var(--soft); }
 #app #ran[aria-pressed=true] { color: var(--ink); }
@@ -47,10 +48,18 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 .leaflet-container .leaflet-control-attribution { font-size: 11px; }
 .leaflet-container img.leaflet-tile { width: 257px !important; height: 257px !important; mix-blend-mode: normal; }        /* tiles overlap by a pixel: no lines between them at any zoom */
 .leaflet-bottom.leaflet-left { right: var(--aside); }
-.leaflet-zones-pane { mix-blend-mode: multiply; opacity: .6; }
-.covered .leaflet-tile-pane img { filter: grayscale(1); }        /* the green of the woods would change the colours that lie on it */
+.leaflet-zones-pane { mix-blend-mode: overlay; opacity: .6; }
+.leaflet-names-pane { pointer-events: none; }
+.name span { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font: 500 14px/1 "Barlow Semi Condensed", system-ui, sans-serif; color: var(--ink); text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 5px #fff; }
+.name.town span { font-size: 15px; font-weight: 600; }
+.name.seat span { font-size: 17px; font-weight: 600; }
+[data-room=place] .leaflet-names-pane { display: none; }
 #key { display: grid; gap: 2px; padding: 8px 12px 9px; border-radius: 4px; background: #fff; box-shadow: 0 1px 5px rgba(31,40,45,.4); font-size: 14px; line-height: 1.3; cursor: default; }
-#key b { font-weight: 600; }
+#app #key button { display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 24px; padding: 0; border: 0; background: none; font-weight: 600; }
+#app #key button svg { margin: 0; color: var(--soft); }
+#key:not(.off) svg { transform: rotate(180deg); }
+#key.off { padding: 4px 12px; }
+#key.off > span { display: none; }
 #key i { display: inline-block; width: 18px; height: 11px; margin-right: 8px; opacity: .6; }
 @media (max-height: 479px) { #key { grid: repeat(4, auto) / auto-flow; column-gap: 18px; } }
 .leaflet-control-attribution .brief, .phone .leaflet-control-attribution:not(.all) .full { display: none; }
@@ -77,12 +86,12 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 .pin.on span { box-shadow: 0 0 0 3px #ffe100, 0 1px 6px rgba(31,40,45,.7); }
 .dot i { position: absolute; left: -8px; top: -8px; width: 16px; height: 16px; border-radius: 50%; border: 4px solid; box-shadow: 0 0 0 1.5px var(--ink), inset 0 0 0 1.5px var(--ink); }
 
-/* across the scanned ground: the relief on its left, the satellite picture or the military map on its right */
-#curtain { position: absolute; width: 0; z-index: 690; touch-action: none; cursor: ew-resize; }
+/* across the map: the satellite picture or the military map on its left, the relief on its right */
+#curtain { position: absolute; top: 0; bottom: 0; width: 0; z-index: 690; touch-action: none; cursor: ew-resize; }
 #curtain::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1.5px; width: 3px; background: #fff; box-shadow: 0 0 0 1px rgba(31,40,45,.55); }
 #curtain::after { content: ""; position: absolute; top: 0; bottom: 0; left: -9px; width: 18px; }
 @media (pointer: coarse) { #curtain::after { left: -20px; width: 40px; } }
-#curtain i { position: absolute; left: -22px; top: calc(50% - 22px); width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px rgba(31,40,45,.55), 0 1px 6px rgba(31,40,45,.5); display: grid; place-items: center; }
+#curtain i { position: absolute; left: -18px; top: calc(50% - 18px); width: 36px; height: 36px; border-radius: 8px; background: var(--ink); color: #fff; box-shadow: 0 0 0 1.5px #fff, 0 1px 6px rgba(31,40,45,.5); display: grid; place-items: center; }
 #app #curtain:focus-visible { outline: none; }
 #curtain:focus-visible i { outline: 3px solid var(--ditch); }
 
@@ -217,9 +226,8 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #app.sheet { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
 .sheet #panel { box-shadow: 0 -1px 8px rgba(31,40,45,.25); padding-bottom: env(safe-area-inset-bottom); max-height: 62vh; max-height: 62dvh; }
 .sheet #find { position: absolute; left: 0; top: env(safe-area-inset-top); width: calc(100% - 296px); max-width: 480px; padding: 12px 0 0 12px; z-index: 3; }
-.sheet[data-room=find] #find { max-width: none; width: 100%; padding-right: 12px; }
 .sheet #find input, #app.sheet #find button { box-shadow: 0 1px 5px rgba(31,40,45,.4); border-color: #fff; }
-.sheet[data-room=choose] #top { justify-content: flex-end; }
+.sheet:is([data-room=find], [data-room=choose]) #top { justify-content: flex-end; }
 .sheet .go { grid-template-columns: auto minmax(170px, 1fr); align-items: center; gap: 20px; }
 .sheet #earlier { max-height: 26vh; }
 .sheet #more { padding-top: 12px; }
@@ -238,7 +246,12 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 /* the phone */
 .phone #find { width: 100%; max-width: none; padding: 10px 10px 0; }
 .phone #top { flex-wrap: wrap; gap: 6px; }
-.phone[data-room=choose] #top { top: calc(64px + env(safe-area-inset-top)); justify-content: center; }
+.phone:is([data-room=find], [data-room=choose]) #top { top: calc(64px + env(safe-area-inset-top)); justify-content: center; }
+.phone #ages { gap: 4px; }
+.phone #key:not(.off) { grid-template: repeat(4, auto) / repeat(2, auto); grid-auto-flow: column; column-gap: 16px; }
+#app.phone #key button { grid-area: 1 / 1 / 2 / 3; }
+#app.phone #ages button { height: 30px; padding: 0 11px; }
+.phone #ages span { display: none; }
 #app.phone #views button { height: 32px; padding: 0 11px; }
 #app.phone #ran { height: 38px; }
 .phone #say { padding: 12px; gap: 10px; }
@@ -270,6 +283,7 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 </style>
 <script src="leaflet.js"></script>
 <script src="detail.js"></script>
+<script src="country.js"></script>
 <script src="ground.js"></script>
 </head>
 <body>
@@ -277,7 +291,7 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
   <main id="left">
     <div id="map"></div>
     <div id="lost" class="lost" role="status" hidden></div>
-    <div id="top"><div id="views" role="radiogroup"></div><button id="ran" type="button" hidden></button></div>
+    <div id="top"><div id="views" role="radiogroup"></div><button id="ran" type="button" hidden></button><div id="ages" role="radiogroup" hidden></div></div>
     <div id="curtain" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
   </main>
   <aside id="panel">
@@ -303,18 +317,18 @@ const MODE = GIVEN.mode, NOTEBOOK = MODE === 'colab', ALONE = MODE === 'file';
 const TEXT = {
   locale: 'en-GB', title: 'Mound and enclosure scanner', place: 'Village, town or coordinates', find: 'Search', size: 'Size of the area', km: '{k} km', commune: 'Commune', scan: 'Scan', stop: 'Stop', stopping: 'Stopping', resume: 'Continue', again: 'Try again', fresh: 'New scan', open: 'Open the map',
   own: 'Scan my own terrain model', earlier: 'Earlier scans', forget: 'Delete', studies: 'Studies:',
-  kinds: {mounds: 'Mounds', enclosures: 'Enclosures'}, counted: {mounds: ['{n} mound', '{n} mounds'], enclosures: ['{n} enclosure', '{n} enclosures']}, too: {mounds: 'Search for mounds too', enclosures: 'Search for enclosures too'}, square: '{k} × {k} km', cover: '{a} km²', whole: 'whole commune', fine: 'LiDAR resolution', lidar: 'LiDAR\u00a0{a}', cell: '{a}\u00a0m', cells: '{a}\u00a0m, in places {b}\u00a0m',
+  kinds: {mounds: 'Mounds', enclosures: 'Enclosures'}, counted: {mounds: ['{n} mound', '{n} mounds'], enclosures: ['{n} enclosure', '{n} enclosures']}, too: {mounds: 'Search for mounds too', enclosures: 'Search for enclosures too'}, square: '{k} × {k} km', cover: '{a} km²', whole: 'whole commune', fine: 'Terrain resolution', lidar: 'LiDAR\u00a0{a}', model: 'terrain model {a}', cell: '{a}\u00a0m', cells: '{a}\u00a0m, in places {b}\u00a0m',
   under: 'less than a minute', minutes: 'about {m} min', hours: 'about {h} hours', left: '{time} left', here: 'Selected area', steps: {terrain: 'Reading the terrain', mounds: 'Searching for mounds', enclosures: 'Searching for enclosures'}, loading: 'Loading the scanner', making: 'Preparing the map',
-  views: {map: 'Map', relief: 'Relief', satellite: 'Satellite', old: 'Military map', solid: '3D'}, curtain: 'Compare with the relief', ran: 'RAN sites', ranFull: 'National Archaeological Record of Romania', ruler: 'Measure a distance', metres: '{d} m', kilometres: '{d} km',
+  views: {relief: 'Relief', satellite: 'Satellite', old: 'Military map', solid: '3D'}, ages: {plans: ['1:20,000', ', 1916–1959'], soviet: ['Soviet', ', 1:50,000'], austrian: ['Austrian', ', 1:200,000, 1910']}, curtain: 'Compare with the relief', ran: 'RAN sites', ranFull: 'National Archaeological Record of Romania', ruler: 'Measure a distance', metres: '{d} m', kilometres: '{d} km',
   download: 'Download', files: {xlsx: 'Excel table', kml: 'Google Earth (KML)', gpx: 'GPS (GPX)', geojson: 'QGIS (GeoJSON)', tif: 'Terrain (GeoTIFF)', html: 'This page'},
   shapes: {mound: 'Mound', ring: 'Circular enclosure', semicircle: 'Semicircular enclosure', promontory: 'Promontory enclosure', ditch: 'Ring ditch'}, levels: {strong: 'strong', medium: 'medium', weak: 'weak'}, point: 'Point',
   across: 'about {d} m across', wide: '{d} m across', high: '{h} m high', about: 'about {v}', none: 'Nothing found.', nonePart: 'Nothing found in the part that was scanned.', nothing: 'There is no terrain data here.',
   partly: 'Stopped before the whole area was scanned.', nodata: '{a} of {b} km² have no terrain data and were not scanned.', failed: '{a} of {b} km² could not be downloaded and were not scanned.', silent: 'The register of archaeological sites did not answer.',
-  facts: {strength: 'Signal', rate: 'False alarms', size: 'Size', height: 'Height', base: 'Diameter', altitude: 'Altitude', commune: 'Commune', site: 'Registered site', here: 'At the same spot'}, chance: '1 per {k} km²', rarer: 'none in {k} km²', away: '{d} m away', known: 'Registered: {name}', near: '{d} m from {name}', unplaced: 'position not recorded', unnamed: 'Unnamed site', marked: 'mound marked on the RAN map',
+  facts: {strength: 'Signal', rate: 'False alarms', size: 'Size', height: 'Height', base: 'Diameter', altitude: 'Altitude', commune: 'Commune', site: 'Registered site', here: 'At the same spot', terrain: 'Terrain model'}, chance: '1 per {k} km²', rarer: 'none in {k} km²', away: '{d} m away', known: 'Registered: {name}', near: '{d} m from {name}', unplaced: 'position not recorded', unnamed: 'Unnamed site', marked: 'mound marked on the RAN map',
   back: 'Close', before: 'Previous', after: 'Next', copy: 'Copy', copied: 'Copied', maps: 'Open in Google Maps',
   turn: 'The place in 3D', times: 'vertical exaggeration × {x}', larger: 'Open large', smaller: 'Close', picture: 'Save as picture', noMap: 'This picture could not be loaded.', flat: 'This browser cannot draw in 3D.',
   winds: 'N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW', step: 'contour interval {d} m', profile: 'profile: vertical exaggeration × {x}', lit: 'light from {d}',
-  terrain: 'Terrain: {name}', heights: '© ANCPI, LAKI III', pictured: 'RO-LiDAR GeoQuickView (A. Hegyi), data © ANCPI',
+  base: 'Relief: RO-LiDAR GeoQuickView (A. Hegyi), data © ANCPI. Names: © OpenStreetMap contributors', terrain: 'Terrain: {name}', heights: '© ANCPI, {a}', through: 'LAKI II: Mapterhorn', pictured: 'RO-LiDAR GeoQuickView (A. Hegyi), data © ANCPI',
   notFound: 'No place called “{q}” was found in Romania.', searchDown: 'The place search is not answering. Tap the map instead.', outside: 'There is no terrain data outside Romania.', reading: 'Reading {name}', cutting: 'Preparing the terrain', guessed: 'The file does not name its coordinate system; read as Stereo 70.',
   slow: 'Running without a graphics card. For a faster scan choose Runtime, Change runtime type, T4 GPU.', blocked: 'The browser blocked the new tab. Allow pop-ups for this page, then open the map again.',
   lost: NOTEBOOK ? 'The scanner is not answering. If the notebook was disconnected, choose Runtime, Run all.' : 'The scanner is not answering.', broken: 'The scanner could not be loaded: {e}', broke: 'The scan stopped because of an error: {e}', closed: 'The files of this terrain model are no longer open. Choose them again.'
@@ -346,7 +360,6 @@ const choosing = () => room === 'find' || room === 'choose';
 function enter(name) {
   takeBack(); app.dataset.room = room = name; app.classList.toggle('folded', folded && name === 'result');
   ['find', 'say', 'result', 'place', 'earlier', 'more'].forEach(id => { $(id).hidden = !ROOMS[name].includes(id) || id === 'find' && ALONE || id === 'earlier' && !earlier.length; });
-  if (name !== 'result') hold();
   map.keyboard[name === 'place' ? 'disable' : 'enable'](); dress();
 }
 
@@ -387,13 +400,14 @@ const register = address => new Promise((yes, no) => {
 const aside = () => parseFloat(getComputedStyle(app).getPropertyValue('--aside'));              // how much of the map the panel covers, on its right
 const WORLD = 20037508.342789244, span = z => 2 * WORLD / 2 ** z;
 const TILES = {
-  relief: {credit: '', brief: '© ANCPI, RO-LiDAR'},
+  relief: {credit: '', brief: '© ANCPI, RO-LiDAR, OpenStreetMap'},
   satellite: {brief: 'Powered by Esri', credit: 'Powered by Esri. Imagery: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, GIS User Community', linked: 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> (<a href="https://www.esri.com/content/dam/esrisites/en-us/media/legal/platform/platform-legal.pdf" target="_blank" rel="noopener">terms</a>) | Imagery: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, GIS User Community', deepest: 18, side: 256, address: (z, x, y) => `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=AAPTa3HCCfez1P9HX3X8PmYoFFA..9AvSjnD897b-A8wNa36fgbOF27uH_BwZ9ssvKvZgGxy7eZGXpEwby1D3vT4IN4S157ijZaC_7or1VPgSBN5zQ9yIDKXF-9O7_JLR2hkGB7CwuF56MYFuHVLK9SBSujotxRYPjvUUd26C1glXQV0zJuCrNKzutwOs39WJnJ6Hj_5QmgkLKQsGmR90t10NUIDQiHh_JXE0eBuk5pMcbcJBwtbCjzHwgovsiJK8V20ogJQIx7anmdYWWQY.AT1_w5FQCIZX`},
-  old: {brief: 'geo-spatial.org, CC BY-SA', credit: 'Planuri Directoare de Tragere 1:20,000, 1916–1959: geo-spatial.org (eHarta), CC BY-SA', deepest: 16, side: 256, address: (z, x, y) => `https://services.geo-spatial.org/geoserver/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=eharta:mozaic_planuri_tragere_20k&STYLE=&TILEMATRIXSET=EPSG:900913&TILEMATRIX=EPSG:900913:${z}&TILEROW=${y}&TILECOL=${x}&FORMAT=image/jpeg`}
+  old: {brief: 'geo-spatial.org, CC BY-SA', credit: {plans: 'Planuri Directoare de Tragere 1:20,000, 1916–1959; where a sheet is missing, the Soviet maps 1:50,000 and 1:100,000', soviet: 'Soviet maps 1:50,000; where a sheet is missing, 1:100,000 or the Austrian map 1:200,000', austrian: 'Austrian map 1:200,000, 1910; where it is blank, the Soviet map 1:100,000'}, source: 'geo-spatial.org (eHarta), CC BY-SA'}
 };
 const ROMANIA = [[43.6, 20.2], [48.3, 29.8]], map = L.map('map', {zoomControl: false, doubleClickZoom: false, maxZoom: 20, zoomSnap: .25, attributionControl: false, maxBoundsViscosity: 1}).fitBounds(ROMANIA, {paddingBottomRight: [aside(), 0]});
-[['zones', 240], ['over', 250], ['relief', 300], ['sites', 420]].forEach(([name, z]) => { map.createPane(name).style.zIndex = z; });
-const sources = (full, brief) => `<span class="full">${full}</span><span class="brief">${brief}</span>`;
+[['over', 250], ['relief', 300], ['zones', 310], ['names', 410], ['sites', 420]].forEach(([name, z]) => { map.createPane(name).style.zIndex = z; });
+const SOURCES = {Mapterhorn: 'https://mapterhorn.com/attribution', 'RO-LiDAR GeoQuickView': 'https://experience.arcgis.com/experience/a48e1284ad9f4b4cb8bb75bd96f57d49/page/webapp', OpenStreetMap: 'https://www.openstreetmap.org/copyright', 'geo-spatial.org (eHarta)': 'https://www.geo-spatial.org/vechi/articole/eHarta'};
+const sources = (full, brief) => `<span class="full">${Object.entries(SOURCES).reduce((t, [name, to]) => t.replace(name, `<a href="${to}" target="_blank" rel="noopener">${name}</a>`), full)}</span><span class="brief">${brief}</span>`;
 // what a map shows and how large; on a phone the source in brief, until it is touched
 function signed(m) {
   const credits = L.control.attribution({position: 'bottomleft', prefix: false}).addTo(m).getContainer();
@@ -408,21 +422,33 @@ const Streets = L.TileLayer.extend({createTile(at, done) {
   fetch(this.getTileUrl(at), {referrer: location.origin + '/', referrerPolicy: 'strict-origin-when-cross-origin'}).then(r => r.ok ? r.blob() : Promise.reject(new Error(r.status))).then(b => { tile.src = URL.createObjectURL(b); }).catch(e => done(e, tile));
   return tile;
 }});
-if (location.protocol !== 'file:') new Streets('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: sources('© OpenStreetMap contributors', '© OpenStreetMap'), maxZoom: 20, maxNativeZoom: 19}).addTo(map);
 const web = t => new (L.TileLayer.extend({getTileUrl(c) { return t.address(this._getZoomForUrl(), c.x, c.y); }}))('', {pane: 'over', attribution: sources(t.linked || t.credit, t.brief), maxZoom: 20, tileSize: t.side, zoomOffset: 1 - t.side / 256, maxNativeZoom: t.deepest + t.side / 256 - 1});
-const over = {satellite: web(TILES.satellite), old: web(TILES.old)}, frames = L.layerGroup().addTo(map), marks = L.layerGroup().addTo(map), rings = L.layerGroup().addTo(map);
-// how fine the terrain model is, over the whole country: shown while the ground is being chosen, on a map with room for its key; closer, the words beside the map tell it
+const frames = L.layerGroup().addTo(map), marks = L.layerGroup().addTo(map), rings = L.layerGroup().addTo(map);
+// the whole map is the relief of the country, with the names of its towns and villages (see country.js); streets only where a terrain model of the user's own lies abroad
+const known = (async () => GIVEN.zones || (ALONE ? null : (await fetch('resolution.geojson')).json()))().then(d => { if (d) { country.know(d); zones.addData(d); tint(); } }).catch(e => console.error(e));
+const corners = ([w, s, e, n]) => [[w, s], [e, s], [e, n], [w, n]].map(p => L.CRS.EPSG3857.unproject(L.point(p))), full = s => s.km && s.whole && !s.about.missing.length;
+const land = country.relief({ready: known, hidden: box => [...scans.values()].some(s => full(s) && corners(box).every(q => within(s.outline, q))), pane: 'relief', zIndex: 0, attribution: sources(TEXT.base, TILES.relief.brief)}).addTo(map);
+known.then(async () => GIVEN.names || (ALONE ? null : (await fetch('names.json')).json())).then(d => d && country.names(map, d, 'names')).catch(e => console.error(e));
+const military = age => country.military(age, {ready: known, pane: 'over', attribution: sources(`${TILES.old.credit[age]}: ${TILES.old.source}`, TILES.old.brief)});
+const over = {satellite: web(TILES.satellite), ...Object.fromEntries(Object.keys(TILES.old.credit).map(k => [k, military(k)]))};
+const streets = new Streets('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {attribution: sources('© OpenStreetMap contributors', '© OpenStreetMap'), maxZoom: 20, maxNativeZoom: 19});
+map.on('moveend', () => location.protocol === 'file:' || L.latLngBounds(ROMANIA).intersects(map.getBounds()) ? streets.remove() : streets.addTo(map));
+// how fine the terrain model is: shown while the ground is being chosen, on a map with room for its key; closer, the words beside the map tell it
 const roomy = () => map.getSize().y > (phone() ? 420 : 280);
-const FINE = [['0.5', '#27408b'], ['1', '#1f7a8c'], ['1+5', '#3fa07c'], ['2+5', '#9cc653'], ['3', '#e6cf4a'], ['5', '#e9b98f']], key = L.control({position: 'bottomleft'});
+// airborne LiDAR: LAKI III and LAKI II at 0.5 m, and the surveys of the river basins at 1 m (ANCPI, sources of the national terrain model)
+const LIDAR = ['0.5', '1', '1+5'], FINE = [['0.5', '#27408b'], ['1+5', '#3fa07c'], ['2+5', '#9cc653'], ['3', '#e6cf4a'], ['5', '#e9b98f']], key = L.control({position: 'bottomleft'});
 const zones = L.geoJSON(null, {pane: 'zones', renderer: L.svg({pane: 'zones', padding: 1}), interactive: false, style: f => ({stroke: false, fillColor: new Map(FINE).get(f.properties.lidar), fillOpacity: 1})});
-key.onAdd = () => { const box = el('div', {id: 'key'}, el('b', {}, TEXT.fine), ...FINE.map(([c, ink]) => el('span', {}, el('i', {style: 'background:' + ink}), resolution(c)))); L.DomEvent.disableClickPropagation(box); return box; };
+let tinted = true;           // whether the colours are wanted
+key.onAdd = () => {
+  const box = el('div', {id: 'key'}, button(() => { tinted = !tinted; tint(); }, {}, TEXT.fine, svg('<path d="M5 15l7-7 7 7"/>', 14)), ...FINE.map(([c, ink]) => el('span', {}, el('i', {style: 'background:' + ink}), model(c))));
+  L.DomEvent.disableClickPropagation(box); return box;
+};
 function tint() {
-  const on = choosing() && view === 'relief' && map.getZoom() < 11 && roomy() && zones.getLayers().length > 0;
-  if (on !== map.hasLayer(zones)) on ? (zones.addTo(map), key.addTo(map)) : (zones.remove(), key.remove());
-  $('map').classList.toggle('covered', on);
+  const on = choosing() && map.getZoom() < 11 && roomy() && zones.getLayers().length > 0;
+  on && tinted ? zones.addTo(map) : zones.remove(); if (on !== !!key._map) on ? key.addTo(map) : key.remove();
+  if (on) { $('key').classList.toggle('off', !tinted); $('key').firstChild.setAttribute('aria-expanded', tinted); }
 }
 map.on('zoomend resize', tint);
-if (!ALONE) (async () => GIVEN.zones || (await fetch('resolution.geojson')).json())().then(d => { zones.addData(d); tint(); }, e => console.error(e));
 // a picture whose server does not answer is said to be missing
 function missed(layer, note) {
   let came = false;
@@ -430,91 +456,61 @@ function missed(layer, note) {
 }
 $('lost').textContent = TEXT.noMap; Object.values(over).forEach(l => missed(l, $('lost')));
 let inView = null;            // brings what the map shows in sight again, when the window or the panel changes
-new ResizeObserver(() => { map.invalidateSize({animate: false}); inView ? inView() : hold(); }).observe($('map'));
+new ResizeObserver(() => { map.invalidateSize({animate: false}); if (inView) inView(); }).observe($('map'));
 let guided = false;           // the map is moved by the page, not by the person
-map.on('dragstart zoomstart', () => { if (!guided) inView = null; });
+map.on('dragstart zoomstart', e => { if (!guided) { inView = null; if (e.type === 'zoomstart') closer = 0; } });
 const scans = new Map();      // those on the map, by id
-let view = 'relief', drape = 'relief', closer = 0, stage = null, scan = null, current = null, rows = new Map(), pins = new Map(), shown = new Set(['strong', 'medium']), sorts = new Set(KINDS), earlier = [];
+let view = 'relief', age = 'plans', drape = 'relief', closer = 0, stage = null, scan = null, current = null, rows = new Map(), pins = new Map(), shown = new Set(['strong', 'medium']), sorts = new Set(KINDS), earlier = [];
 // beside an open place the map shows the relief, and only its ground in 3D wears another picture
 function dress() {
-  Object.entries(over).forEach(([k, l]) => k === view && room !== 'place' ? l.addTo(map) : l.remove());
+  Object.entries(over).forEach(([k, l]) => k === (view === 'old' ? age : view) && room !== 'place' ? l.addTo(map) : l.remove());
+  $('ages').hidden = view !== 'old' || room === 'place'; [...$('ages').children].forEach(b => b.setAttribute('aria-checked', b.dataset.age === age));
   [...$('views').children].forEach(b => { b.hidden = room === 'place' && b.dataset.name === 'old'; b.setAttribute('aria-checked', b.dataset.name === (room === 'place' ? drape : view)); });       // on the ground in 3D the military map cannot be read
   part(); tint();
 }
-function wear(name) {
+const NEAREST = {plans: 16, soviet: 15, austrian: 14};       // from closer an old map cannot be read
+function wear(name, which = age) {
   if (room === 'place') { drape = name; if (stage) stage.wear(name); return dress(); }
-  view = name;
-  // from too close the military map cannot be read
-  if (name === 'old' && map.getZoom() > 16) { closer = map.getZoom(); map.setZoom(15.5, {animate: false}); }
-  else if (name !== 'old' && closer) { map.setZoom(closer, {animate: false}); closer = 0; }
+  view = name; age = which;
+  const most = name === 'old' ? NEAREST[age] : 20, now = map.getZoom(), to = Math.min(most, closer || now);
+  if (closer || now > most + .5) { closer = Math.max(closer, now); if (closer <= most) closer = 0; guided = true; map.setZoom(to, {animate: false}); guided = false; }
   dress();
 }
+$('ages').append(...Object.entries(TEXT.ages).map(([k, [name, more]]) => button(() => wear('old', k), {role: 'radio', 'data-age': k}, name, el('span', {}, more))));
 $('views').append(...['relief', ...ALONE ? [] : ['satellite'], 'old'].map(k => button(() => wear(k), {role: 'radio', 'data-name': k}, TEXT.views[k])));
-// the whole country; on a phone between the search and the key
-function country() {
-  guided = true; map.fitBounds(ROMANIA, {animate: false, ...phone() && roomy() ? {paddingTopLeft: [0, 60], paddingBottomRight: [0, 200]} : {paddingBottomRight: [aside(), 0]}}); guided = false;
-  inView = country;
+// the whole country, below the switches, and on a phone above the key or, held flat, beside it
+function whole_country() {
+  guided = true; map.fitBounds(ROMANIA, {animate: false, paddingTopLeft: [!phone() && map.getSize().y < 420 ? 240 : 0, phone() ? 140 : 58], paddingBottomRight: [aside(), phone() && roomy() ? 160 : 0]}); guided = false;
+  inView = whole_country;
 }
 // an area comes in sight, or with `fill` as large as the map allows
 function see(rings, maxZoom, fill = false) {
   const b = L.latLngBounds(rings.flat()), [a, z] = [b.getNorthWest(), b.getSouthEast()].map(q => map.latLngToContainerPoint(q)), {x, y} = map.getSize().subtract([aside(), 0]), inside = a.x > 0 && a.y > 0 && z.x < x && z.y < y && x < 4 * (z.x - a.x);
   inView = () => see(rings, maxZoom, fill); guided = true;
-  if (fill || !inside) map.fitBounds(b, {paddingTopLeft: [24, phone() && room === 'choose' ? 110 : 70], paddingBottomRight: [24 + aside(), 36], animate: false, maxZoom});
+  const low = map.getSize().y < 320;           // a phone's notebook
+  if (fill || !inside) map.fitBounds(b, {paddingTopLeft: [24, phone() && room === 'choose' ? low ? 106 : 146 : view === 'old' ? 100 : 70], paddingBottomRight: [24 + aside(), low ? 10 : 36], animate: false, maxZoom});
   guided = false;
 }
-// where the ground of a scan lies on the map
-const spread = s => L.latLngBounds(s.parts.length ? s.parts.flatMap(p => { const [w, b, e, t] = plot(p); return [[w, b], [w, t], [e, b], [e, t]].map(q => L.CRS.EPSG3857.unproject(L.point(s.toMap(...q)))); }) : s.outline.flat());
-// an open scan takes the whole screen, over the part of it with the most places
-function cover() {
-  const all = spread(scan), b = [...Array(12).keys()].map(k => all.pad(-k / 100)).find(c => [c.getNorthWest(), c.getNorthEast(), c.getSouthEast(), c.getSouthWest()].every(q => within(scan.outline, q))) || all;       // it lies a little askew on the map
-  guided = true; free(); map.invalidateSize({animate: false});
-  const zoom = map.getBoundsZoom(b, true), size = map.getSize(), a = map.project(b.getNorthWest(), zoom), slack = map.project(b.getSouthEast(), zoom).subtract(a).subtract(size), spots = visible().map(p => map.project([p.lat, p.lon], zoom)), shares = [4, 3, 5, 2, 6, 1, 7, 0, 8];
-  let from = a, most = -1;
-  for (const v of shares) for (const u of shares) {
-    const {x, y} = a.add([slack.x * u / 8, slack.y * v / 8]), n = spots.filter(q => q.x > x + 24 && q.x < x + size.x - aside() - 24 && q.y > y + 96 && q.y < y + size.y - 40).length;
-    if (n > most) [most, from] = [n, L.point(x, y)];
-  }
-  map.setView(map.unproject(from.add(size.divideBy(2)), zoom), zoom, {animate: false}); guided = false;
-  inView = cover; hold();
-}
-// and the map stays on it: from the farthest it shows all of it, and nowhere much of what lies around
-const free = () => { map.setMaxBounds(null); map.options.minZoom = 0; };
-function hold() {
-  free();
-  if (room !== 'result' || !scan) return;
-  const b = spread(scan), [a, z] = [b.getNorthWest(), b.getSouthEast()].map(q => map.project(q)), edge = 60;
-  map.setMinZoom(map.getBoundsZoom(b, false, [48 + aside(), 106])); map.setMaxBounds([map.unproject(a.subtract([edge, edge])), map.unproject(z.add([edge + aside(), edge]))]);
-}
-map.on('zoomend', hold);
 $('fold').append(svg('<path d="M5 15l7-7 7 7"/>', 15));
 const tuck = yes => { folded = yes; app.classList.toggle('folded', yes); $('fold').setAttribute('aria-expanded', !yes); };
-$('fold').addEventListener('click', () => { tuck(!folded); hold(); });
+$('fold').addEventListener('click', () => tuck(!folded));
 
-// ── the relief beside the satellite picture or the military map: a line that is drawn aside ──
-let share = .5, seam = .5;    // how far across the free part of the map the line was drawn, and where it stands: it keeps to the scanned ground
+// ── the satellite picture or the military map beside the relief: a line across the map that is drawn aside ──
+let share = .5;               // how far across the free part of the map the line stands
 function part() {
-  const opened = room === 'result' && scan, bare = view === 'relief' || room === 'place', curtain = $('curtain');
-  let shows = false, cut = bare ? '' : 'inset(0)';
-  scans.forEach(s => { bare || s === opened ? s.ground.addTo(map) : s.ground.remove(); });
-  if (!bare && opened && opened.parts.length) {
-    const box = spread(opened), size = map.getSize().subtract([aside(), 0]), a = map.latLngToContainerPoint(box.getNorthWest()), b = map.latLngToContainerPoint(box.getSouthEast());
-    const west = Math.max(0, a.x), east = Math.min(size.x, b.x), top = Math.max(0, a.y), low = Math.min(size.y, b.y), x = Math.round(Math.max(west, Math.min(east, (share == null ? .5 : share) * size.x)));
-    if (east - west > 40 && low - top > 40) {
-      seam = x / size.x; shows = true; cut = `inset(-100000px ${-map.containerPointToLayerPoint([x, 0]).x}px -100000px -100000px)`;
-      Object.assign(curtain.style, {left: x + 'px', top: top + 'px', height: low - top + 'px'}); curtain.setAttribute('aria-valuenow', Math.round(100 * (x - west) / (east - west)));
-    }
-  }
-  curtain.hidden = !shows; map.getPane('relief').style.clipPath = cut;
+  const bare = view === 'relief' || room === 'place', x = Math.round(share * (map.getSize().x - aside())), cut = bare ? '' : `inset(-100000px -100000px -100000px ${map.containerPointToLayerPoint([x, 0]).x}px)`;
+  $('curtain').hidden = bare; $('curtain').style.left = x + 'px'; $('curtain').setAttribute('aria-valuenow', Math.round(100 * share));
+  ['relief', 'zones'].forEach(p => { map.getPane(p).style.clipPath = cut; }); map.getPane('names').style.clipPath = view === 'old' && map.getZoom() >= 11 ? cut : '';       // from close by an old map has names of its own
 }
 map.on('move zoomend viewreset resize', part);
-$('curtain').setAttribute('aria-label', TEXT.curtain); $('curtain').firstChild.append(svg('<path d="M9 6l-6 6 6 6M15 6l6 6-6 6"/>', 22));
+$('curtain').setAttribute('aria-label', TEXT.curtain); $('curtain').firstChild.append(svg('<path d="M7 5v14M12 5v14M17 5v14"/>', 20));
 const draw = to => { share = Math.max(0, Math.min(1, to)); part(); };
 let grip = null;              // where the line is held
 map.getContainer().append($('curtain')); L.DomEvent.disableClickPropagation($('curtain'));
 $('curtain').addEventListener('pointerdown', e => { e.preventDefault(); $('curtain').setPointerCapture(e.pointerId); grip = parseFloat($('curtain').style.left) - e.clientX; });
 $('curtain').addEventListener('pointermove', e => { if (grip != null) draw((e.clientX + grip) / (map.getSize().x - aside())); });
 ['pointerup', 'pointercancel'].forEach(k => $('curtain').addEventListener(k, () => { grip = null; }));
-$('curtain').addEventListener('keydown', e => { const by = {ArrowLeft: -.02, ArrowRight: .02}[e.key]; if (by) { e.preventDefault(); draw(seam + by); } });
+$('curtain').addEventListener('keydown', e => { const by = {ArrowLeft: -.02, ArrowRight: .02}[e.key]; if (by) { e.preventDefault(); draw(share + by); } });
 
 // ── a distance ──
 let measuring = false, from = null, line = null;
@@ -578,6 +574,7 @@ function smooth(g) {
 // the ground of one part of a scan, `more` m wider: west, south, east, north
 const plot = ({heights: h}, more = 0) => { const m = h.beside - more; return [h.west + m, h.north - h.rows * h.cell + m, h.west + h.cols * h.cell - m, h.north - m]; };
 const measured = s => !s.own && s.about.lidar.includes('0.5');
+detail.told(async () => GIVEN.west || (ALONE ? {} : (await fetch('west.json')).json()));
 const crisp = new (L.GridLayer.extend({
   createTile({x, y}, done) {
     const tile = el('canvas', {width: 256, height: 256}), size = span(17), point = [(x + .5) * size - WORLD, WORLD - (y + .5) * size], all = [...scans.values()].filter(measured);
@@ -606,16 +603,16 @@ function trimmed(outline, bounds) {
 // What is new of a scan is added to what the map has of it already.
 function put(d) {
   const s = scans.get(d.id) || {parts: [], ground: L.layerGroup().addTo(map)}, [e, n, x, y] = d.projection.middle, lidar = d.ground.lidar;
-  const credit = fill(TEXT.terrain, {name: d.own ? d.name : (lidar.includes('0.5') ? TEXT.heights + '; ' : '') + TEXT.pictured});
+  const credit = fill(TEXT.terrain, {name: d.own ? d.name : d.ground.surveys.map(a => fill(TEXT.heights, {a}) + '; ').join('') + TEXT.pictured});
   const parts = d.parts.map(p => ({...p, url: URL.createObjectURL(new Blob([bytes(p.relief)], {type: 'image/webp'})), relief: null}));
-  parts.forEach(p => { const o = L.imageOverlay(p.url, p.bounds, {pane: 'relief', alt: '', attribution: d.own ? credit.replace(/[<&]/g, c => `&#${c.charCodeAt()};`) : sources(credit, TILES.relief.brief)}).addTo(s.ground); if (!d.own) o.getElement().style.clipPath = trimmed(d.outline, p.bounds); p.photo = new Promise(yes => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => yes(null); i.src = p.url; }); });
+  parts.forEach(p => { const o = L.imageOverlay(p.url, p.bounds, {pane: 'relief', alt: '', attribution: d.own ? credit.replace(/[<&]/g, c => `&#${c.charCodeAt()};`) : d.ground.surveys.some(a => a.includes('Mapterhorn')) ? sources(TEXT.through, 'Mapterhorn') : ''}).addTo(s.ground); if (!d.own) o.getElement().style.clipPath = trimmed(d.outline, p.bounds); p.photo = new Promise(yes => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => yes(null); i.src = p.url; }); });
   Object.assign(s, d, {credit, ground: s.ground, about: d.ground, parts: [...s.parts, ...parts], toMap: across(d.projection.there, e, n, x, y), fromMap: across(d.projection.back, x, y, e, n)});
   scans.set(d.id, s);
   if (!NOTEBOOK && !ALONE && !earlier.some(k => k.id === d.id)) earlier.unshift(d);
-  $('views').firstChild.textContent = TEXT.views.relief; frame(); registered(); part(); approach();
+  frame(); registered(); part(); approach();
   return s;
 }
-const borders = new Map(), lift = s => { s.ground.remove(); s.parts.forEach(p => URL.revokeObjectURL(p.url)); scans.delete(s.id); approach(); };
+const borders = new Map(), lift = s => { s.ground.remove(); s.parts.forEach(p => URL.revokeObjectURL(p.url)); scans.delete(s.id); approach(); land.redraw(); };
 const fetched = async id => { const old = scans.get(id), d = await call('result', {id, have: old ? old.parts.map(p => p.name) : []}); if (d.error) throw new Error(d.error); return put(d); };
 // the borders of what was scanned, also earlier, and the squares without terrain data
 function frame() {
@@ -645,7 +642,7 @@ const allow = on => { ran = on; $('ran').setAttribute('aria-pressed', on); on ? 
 $('ran').addEventListener('click', () => allow(!ran)); allow(true);
 
 // ── what was found ──
-const resolution = c => { const [a, b] = c.split('+').map(m => num(+m, m % 1 ? 1 : 0)); return fill(b ? TEXT.cells : TEXT.cell, {a, b}); }, exact = p => !p.lidar || p.lidar === '0.5', nearly = (p, v) => exact(p) ? v : fill(TEXT.about, {v}),
+const resolution = c => { const [a, b] = c.split('+').map(m => num(+m, m % 1 ? 1 : 0)); return fill(b ? TEXT.cells : TEXT.cell, {a, b}); }, model = c => LIDAR.includes(c) ? fill(TEXT.lidar, {a: resolution(c)}) : resolution(c), models = all => all.map(c => LIDAR.includes(c) ? model(c) : fill(TEXT.model, {a: resolution(c)})).join('; '), exact = p => !p.lidar || p.lidar === '0.5', nearly = (p, v) => exact(p) ? v : fill(TEXT.about, {v}),
   size = p => p.kind === 'mound' ? nearly(p, [fill(TEXT.high, {h: num(p.height, 1)}), p.base && fill(TEXT.wide, {d: p.base})].filter(Boolean).join(', ')) : fill(TEXT.across, {d: Math.round(p.radius / 5) * 10}), reach = p => 1.35 * p.radius;
 const visible = () => scan ? scan.places.filter(p => shown.has(p.level) && sorts.has(p.kind + 's')) : [];
 const ringed = p => [['#1f282d', 5, .75], [LEVELS[p.level] || '#ffffff', 2.5, 1]].map(([color, weight, opacity]) => L.circle([p.lat, p.lon], {radius: reach(p), fill: false, interactive: false, color, weight, opacity}));
@@ -674,9 +671,16 @@ const twins = [], caption = name => el('div', {class: 'caption'}, TEXT.views[nam
 function twin(name, by) {
   const pane = el('div', {class: 'chart close'}), lost = el('div', {class: 'lost', role: 'status', hidden: ''}, TEXT.noMap), box = el('div', {class: 'view'}, pane, caption(name), lost); $('left').append(box);
   const m = L.map(pane, {zoomControl: false, attributionControl: false, doubleClickZoom: false, keyboard: false, maxZoom: 20 + by, zoomSnap: .25}).setView(map.getCenter(), map.getZoom() + by);
-  m.createPane('over').style.zIndex = 250; signed(m); missed(web(TILES[name]), lost).addTo(m);
+  m.createPane('over').style.zIndex = 250; signed(m);
   m.on('click', clicked).on('zoomend', closeBy); new ResizeObserver(() => { m.invalidateSize({animate: false}); joined(map, 0); }).observe(pane);
-  twins.push({name, m, by, box, marks: L.layerGroup().addTo(m), pins: new Map()}); linked(m, by);
+  twins.push({name, m, by, box, lost, marks: L.layerGroup().addTo(m), pins: new Map()}); linked(m, by);
+}
+// the old map is the one chosen for the whole country
+function covered(t) {
+  const k = t.name === 'old' ? age : t.name;
+  if (t.wears === k) return;
+  if (t.layer) t.layer.remove();
+  t.wears = k; t.layer = missed(k === 'satellite' ? web(TILES.satellite) : military(k), t.lost).addTo(t.m);
 }
 let joining = false;
 function joined(from, by, at = from.getCenter(), zoom = from.getZoom(), how = {animate: false}) {
@@ -717,6 +721,7 @@ function linked(m, by) {
 }
 function abreast() {
   if (!solid.isConnected) { twin('old', -1.5); if (!ALONE) twin('satellite', 0); $('left').append(caption('relief'), solid); }
+  twins.forEach(covered);
   twins.forEach(t => { t.box.hidden = t.name === 'old' && !scan.romania; }); $('left').dataset.views = 2 + twins.filter(t => !t.box.hidden).length;
 }
 
@@ -766,7 +771,7 @@ function turn(s, moved = false) {                 // `moved`: the person has bro
   scan = s; current = null; remember(s); sorts = new Set(KINDS); shown = new Set(['strong', 'medium']); if (!count('level', 'strong') && !count('level', 'medium')) shown.add('weak');
   document.title = s.name || TEXT.title; TILES.relief.credit = s.credit;
   $('fold').firstChild.textContent = s.name || TEXT.here;
-  $('head').querySelector('p').textContent = [extent(s), g.lidar.length && fill(TEXT.lidar, {a: g.lidar.map(resolution).join('; ')})].filter(Boolean).join(', ');
+  $('head').querySelector('p').textContent = [extent(s), g.lidar.length && models(g.lidar)].filter(Boolean).join(', ');
   const again = (kinds, ...label) => button(async () => { lift(s); begin(await asked('again', {id: s.id, kinds})); }, {}, ...label), more = text => ALONE ? null : again([], text);
   $('notes').replaceChildren(...[!s.whole && note(TEXT.partly), g.nodata >= .05 && note(fill(TEXT.nodata, {a: num(g.nodata, 1), b: num(g.asked)})), g.failed > 0 && note(fill(TEXT.failed, {a: num(Math.max(g.failed, .1), 1), b: num(g.asked)})), s.whole && !s.register && note(TEXT.silent), !s.whole ? more(TEXT.resume) : g.failed > 0 || !s.register ? more(TEXT.again) : null].filter(Boolean));
   // the kinds that were found, each to be shown or not; one that was not searched for can be added
@@ -777,7 +782,7 @@ function turn(s, moved = false) {                 // `moved`: the person has bro
   $('levels').hidden = !s.places.length;
   $('levels').replaceChildren(...Object.keys(LEVELS).map(l => button(() => { flip(shown, l); list(); }, {'data-level': l}, el('i', {style: 'border-color:' + LEVELS[l]}), '')));
   $('files').querySelector('[data-file=tif]').hidden = s.own || s.about.lidar.join() !== '0.5';
-  led = false; tuck(phone() && visible().length > 0); enter('result'); $('list').scrollTo(0, 0); select(null); list(); moved ? hold() : cover();
+  led = false; tuck(phone() && visible().length > 0); enter('result'); $('list').scrollTo(0, 0); select(null); list(); if (!moved) see(s.outline, 16, true);
 }
 
 // ── one place ──
@@ -801,21 +806,21 @@ function open(p) {
       ...p.here && p.here.length ? put(TEXT.facts.here, ...p.here.flatMap((id, i) => { const q = s.places.find(q => q.id === id); return [i ? ', ' : '', button(() => open(q), {class: 'link'}, `${id}. ${TEXT.shapes[q.shape]}`)]; })) : [],
       ...p.site ? put(TEXT.facts.site, [p.site.name || TEXT.marked, p.site.code && 'RAN ' + p.site.code, p.site.distance ? fill(TEXT.away, {d: p.site.distance}) : null].filter(Boolean).join(', ')) : [],
       ...p.commune ? put(TEXT.facts.commune, p.commune + ', ' + p.county) : [], ...p.altitude != null ? put(TEXT.facts.altitude, num(p.altitude, exact(p) ? 1 : 0) + ' m') : [],
-      ...put('WGS 84', at, copier(at)), ...s.system ? put(s.system, `${p.x} E, ${p.y} N`, copier(`${p.x}, ${p.y}`)) : [], ...p.lidar && s.about.lidar.length > 1 ? put('LiDAR', resolution(p.lidar)) : []),
+      ...put('WGS 84', at, copier(at)), ...s.system ? put(s.system, `${p.x} E, ${p.y} N`, copier(`${p.x}, ${p.y}`)) : [], ...p.lidar && s.about.lidar.length > 1 ? put(TEXT.facts.terrain, model(p.lidar)) : []),
     el('a', {target: '_blank', rel: 'noopener', href: `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`}, TEXT.maps), strip);
-  if (room !== 'place') overview = [map.getCenter(), map.getZoom(), share, inView];
-  inView = share = null; enter('place'); $('place').scrollTop = 0; lined(all, p); abreast(); pin();
+  if (room !== 'place') overview = [map.getCenter(), map.getZoom(), inView];
+  inView = null; enter('place'); $('place').scrollTop = 0; lined(all, p); abreast(); pin();
   // mounds are all shown at one scale, so that they can be compared; a wider place from twice as far, or four times
   const wide = p.radius / 30, farther = wide < .5 ? -1 : Math.max(0, Math.ceil(Math.log2(wide / 1.3))), m = 110 / 111320, c = Math.cos(p.lat * Math.PI / 180);
   map.invalidateSize({animate: false}); map.setView([p.lat, p.lon], map.getBoundsZoom([[p.lat - m, p.lon - m / c], [p.lat + m, p.lon + m / c]]) - farther, {animate: false}); joined(map, 0);
   stand(s, p, profile);
 }
 function shut() {
-  const p = current, [at, zoom, line, back] = overview;
+  const p = current, [at, zoom, back] = overview;
   if (stage) stage.leave();
   current = null; point(); enter(running ? 'scan' : 'result'); running ? pin() : list();
   guided = true; map.invalidateSize({animate: false}); map.setView(at, zoom, {animate: false}); guided = false;
-  share = line; inView = back; hold(); part(); led = false;
+  inView = back; led = false;
   if (rows.has(p) && rows.get(p).isConnected) rows.get(p).scrollIntoView({block: 'nearest', inline: 'start'});
 }
 const slug = s => (s.name || 'scan').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_');
@@ -860,7 +865,7 @@ async function touched(at) {
   }
   if (ALONE || running) return;
   const old = map.getZoom() > 10 && earlier.find(k => !scans.has(k.id) && within(k.outline, at));
-  if (old) recall(old); else if (choosing()) pick(at, '', true);
+  if (old) recall(old); else if (choosing() || room === 'result') pick(at, '', true);
 }
 window.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.target.tagName === 'INPUT') return;
@@ -938,7 +943,7 @@ document.addEventListener('click', e => { if (!$('files').contains(e.target)) $(
 let seek = new Set(KINDS), km = 3, centre = null, beside = false, mine = null, name = '', about = null, turns = 0, chosen = null, running = null;
 function select(outline, closest = 13.5, fill = false) {
   if (chosen) chosen.remove();
-  chosen = outline && L.featureGroup(outline.map(r => L.polygon(r, {color: '#bf451c', weight: 3, fillOpacity: .08, interactive: false}))).addTo(map);
+  chosen = outline && L.featureGroup(outline.map(r => L.polygon(r, {color: '#bf451c', weight: 3, fillOpacity: .03, interactive: false}))).addTo(map);
   if (outline) see(outline, closest, fill);
 }
 const lasting = m => m < 1 ? TEXT.under : m < 90 ? fill(TEXT.minutes, {m: Math.round(m)}) : fill(TEXT.hours, {h: num(m / 60)});
@@ -956,7 +961,7 @@ function choose(...more) {
   [...sizes.children].forEach(b => b.setAttribute('aria-checked', b.dataset.km === String(km)));
   [...choice.children].forEach(b => b.setAttribute('aria-pressed', seek.has(b.dataset.kind)));
   const a = about || centre && {name, km: km === 'commune' ? null : km}, minutes = a.minutes && a.minutes[wanted().join(' ')], go = button(run, {class: 'main'}, TEXT.scan); go.disabled = !about || !ready;
-  $('say').replaceChildren(...[el('div', {class: 'headline'}, el('div', {}, el('h1', {}, a.name || TEXT.here), el('p', {class: 'about'}, [extent(a), a.lidar && a.lidar.length && fill(TEXT.lidar, {a: a.lidar.map(resolution).join('; ')}), minutes && lasting(minutes)].filter(Boolean).join(', '))), close()),
+  $('say').replaceChildren(...[el('div', {class: 'headline'}, el('div', {}, el('h1', {}, a.name || TEXT.here), el('p', {class: 'about'}, [extent(a), a.lidar && a.lidar.length && models(a.lidar), minutes && lasting(minutes)].filter(Boolean).join(', '))), close()),
     ...news, broken ? alarm(fill(TEXT.broken, {e: broken})) : ready ? null : el('div', {}, el('p', {}, TEXT.loading), bar(loaded)), NOTEBOOK && GIVEN.slow && minutes > 3 ? el('p', {}, TEXT.slow) : null, el('div', {class: 'go'}, el('div', {class: 'what'}, choice, mine ? null : sizes), go)].filter(Boolean));
 }
 function away() { if (stage && current) stage.leave(); scan = current = coming = null; remember(null); document.title = TEXT.title; if (scans.size) pin(); }
@@ -996,9 +1001,9 @@ $('find').addEventListener('submit', async e => {
   // many villages share a name: the person says which one
   choose(el('div', {id: 'found', class: 'rows'}, ...places.map(p => button(() => pick(p.at, p.title), {}, p.name, el('span', {}, p.where)))));
 });
-// the places of this name, each with its commune and county; of a commune and its village, the village
+// the places of this name, each with its commune and county; of a commune and its village, the village; a county only if nothing else bears the name
 async function named(q) {
-  const found = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=15&countrycodes=ro&q=' + encodeURIComponent(q), {referrerPolicy: 'strict-origin-when-cross-origin'})).json();
+  const answer = await (await fetch('https://nominatim.openstreetmap.org/search?format=json&limit=15&countrycodes=ro&q=' + encodeURIComponent(q), {referrerPolicy: 'strict-origin-when-cross-origin'})).json(), towns = answer.filter(r => r.addresstype !== 'county'), found = towns.length ? towns : answer;
   const land = r => ['place', 'boundary'].includes(r.class), some = found.some(land) ? found.filter(r => land(r) || ['natural', 'historic'].includes(r.class)) : found;
   const communes = some.length ? await call('where', {points: some.map(r => [+r.lat, +r.lon])}) : [], once = new Map();
   if (communes.error) throw new Error(communes.error);
@@ -1158,11 +1163,10 @@ async function first() {
 // ── the first view ──
 $('head').append(...ALONE ? [] : [close()]);
 $('more').append(button(() => picker.click(), {class: 'link'}, TEXT.own), picker, NOTEBOOK ? '' : el('span', {}, TEXT.studies + ' ', ...Object.entries({mounds: 'tumulus', enclosures: 'enclosure'}).flatMap(([k, name], i) => [i ? ', ' : '', el('a', {href: `https://github.com/ObuObuHub/${name}-lidar-detector`, target: '_blank', rel: 'noopener'}, TEXT.kinds[k].toLowerCase())])));
-$('views').firstChild.textContent = TEXT.views.map;
 wear('relief');
 if (ALONE) { const s = put({id: 'here', ...GIVEN.scan}); if (!s.romania) $('views').hidden = true; turn(s); }
 else if (before()) back(before());
-else { first(); country(); }
+else { first(); whole_country(); }
 })();
 </script>
 </body>

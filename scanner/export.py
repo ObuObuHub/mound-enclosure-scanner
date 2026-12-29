@@ -6,7 +6,7 @@ import time
 import zipfile
 from xml.sax.saxutils import escape
 
-from .shaded import HEIGHTS
+from .shaded import HEIGHTS, LIDAR
 
 KINDS = {"mound": "mound", "ring": "circular enclosure", "semicircle": "semicircular enclosure", "promontory": "promontory enclosure", "ditch": "ring ditch"}
 COLOURS = {"strong": "ff00c8ff", "medium": "ffffffff", "weak": "ffb4b4b4"}
@@ -50,7 +50,7 @@ def record(p):
 def _line(p):
     site, about = p["site"], "" if p["lidar"] in (None, HEIGHTS) else "about "
     size = f"{about}{p['height']:.1f} m high" + (f", {p['base']} m across" if p["base"] else "") if p["kind"] == "mound" else f"about {2 * p['radius']} m across"
-    return f"{KINDS[p['shape']].capitalize()}, {p['level']} signal, {size}" + (f". At the same spot: {', '.join(p['here'])}" if p["here"] else "") + (f". LiDAR {resolution(p['lidar'])}" if p["lidar"] else "") + (
+    return f"{KINDS[p['shape']].capitalize()}, {p['level']} signal, {size}" + (f". At the same spot: {', '.join(p['here'])}" if p["here"] else "") + (f". {'LiDAR' if p['lidar'] in LIDAR else 'Terrain model'} {resolution(p['lidar'])}" if p["lidar"] else "") + (
         f". RAN {site['code']} {site['name']}" if site and site["code"] else "")
 
 
@@ -67,7 +67,7 @@ def about(s, places):
     """Where the list comes from, line by line: what a reader needs to check it or to repeat it."""
     ground, (west, south, east, north) = s.ground(), s.box
     source = f"The user's own: {s.mine['name']}" if s.mine else "; ".join(
-        "LAKI III, ANCPI, 0.5 m, read in cells of 2 m" if cell == HEIGHTS else f"RO-LiDAR GeoQuickView (A. Hegyi), data ANCPI, {resolution(cell)}: heights worked back from shaded pictures" for cell in ground["lidar"])
+        f"ANCPI, {' and '.join(ground['surveys'])}, 0.5 m, read in cells of 2 m" if cell == HEIGHTS else f"RO-LiDAR GeoQuickView (A. Hegyi), data ANCPI, {resolution(cell)}: heights worked back from shaded pictures" for cell in ground["lidar"])
     rows = [("Area", s.name), ("Borders", f"{west} to {east} E, {south} to {north} N, Stereo 70 (EPSG:3844)"), ("Scanned", f"{ground['scanned']:.1f} of {ground['asked']:.1f} km2"),
             ("Date", time.strftime("%Y-%m-%d", time.localtime(s.when))), ("Terrain", source)]
     rows += [(f"Search for {kind}", f"model {s.searches[kind].version}. {STUDIES[kind]}") for kind in s.kinds]
