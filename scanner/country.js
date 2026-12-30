@@ -52,26 +52,26 @@ const country = (() => {
   }
   // Sources drawn on one square of the map, each under those before it, until no gap is left; closer than the last pictures of one, a part of them.
   async function draw(pen, c, sources, here, signal, shown) {
-    const box = place(c), afar = c.z < AFAR, N = 64, spots = [...Array(N * N).keys()].map(i => [(i % N + .5) / N, ((i / N | 0) + .5) / N]), wanted = ([u, v]) => !here || here.some(z => within(z, box[0] + u * (box[2] - box[0]), box[3] - v * (box[3] - box[1])));
+    const box = place(c), afar = c.z < AFAR, N = 64, spots = [...Array(N * N).keys()].map(i => [(i % N + .5) / N, ((i / N | 0) + .5) / N]), land = here && ground(box), inland = here && land.getContext('2d').getImageData(0, 0, SIDE, SIDE).data, dot = ([u, v]) => 4 * ((v * SIDE | 0) * SIDE + (u * SIDE | 0)) + 3;
     pen.globalCompositeOperation = 'destination-over';
     for (const s of sources) {
       if (c.z < s.first || !meet(s.box, box)) continue;
       const at = Math.min(s.last, c.z), k = 2 ** (c.z - at), part = SIDE / k, sheet = await picture(s, {z: at, x: Math.floor(c.x / k), y: Math.floor(c.y / k)}, signal);
       if (!sheet) continue;
       pen.drawImage(sheet, (c.x % k) * part, (c.y % k) * part, part, part, 0, 0, SIDE, SIDE);
-      const d = pen.getImageData(0, 0, SIDE, SIDE).data, whole = afar ? d.every((v, i) => i % 4 < 3 || v > 250) : !spots.some(s => d[4 * ((s[1] * SIDE | 0) * SIDE + (s[0] * SIDE | 0)) + 3] <= 250 && wanted(s));
-      if (c.z < BORDER && here) ended(pen, box);
+      const d = pen.getImageData(0, 0, SIDE, SIDE).data, whole = afar ? d.every((v, i) => i % 4 < 3 || v > 250) : !spots.some(s => d[dot(s)] <= 250 && (!here || inland[dot(s)] > 128));
+      if (c.z < BORDER && here) { pen.globalCompositeOperation = 'destination-in'; pen.drawImage(land, 0, 0); pen.globalCompositeOperation = 'destination-over'; }
       shown();
       if (whole) return;
     }
   }
   const shape = (rings, box) => { const path = new Path2D(), size = SIDE / (box[2] - box[0]); rings.forEach(r => { r.forEach(([X, Y], i) => path[i ? 'lineTo' : 'moveTo']((X - box[0]) * size, (box[3] - Y) * size)); path.closePath(); }); return path; };
-  // the models and the maps reach beyond the border, over the sea too: the country ends where there is something to scan
-  function ended(pen, box) {
-    const sheet = document.createElement('canvas'), ink = sheet.getContext('2d');
+  // the country in one square: the models and the maps reach beyond the border, over the sea too, but it ends where there is something to scan
+  function ground(box) {
+    const sheet = document.createElement('canvas'), ink = sheet.getContext('2d', {willReadFrequently: true});
     sheet.width = sheet.height = SIDE; ink.lineWidth = Math.max(3, 500 * SIDE / (box[2] - box[0]));
     zones.forEach(z => { const land = shape(z.rings.map(r => r.line), box); ink.fill(land, 'evenodd'); ink.stroke(land); });             // each by itself, for some lie over others; the line closes the seams between them, up to 500 m of the web map
-    pen.save(); pen.globalCompositeOperation = 'destination-in'; pen.drawImage(sheet, 0, 0); pen.restore();
+    return sheet;
   }
   // A layer of the map. `sources`: those of one square, given its zoom and the zones it meets; `hidden`: whether something lies over it, so that nothing of it would be seen.
   const Layer = L.GridLayer.extend({
@@ -83,7 +83,7 @@ const country = (() => {
       let told = false; const tell = e => { if (!told) { told = true; done(e, tile); } };
       tile.width = tile.height = SIDE;
       ready.then(() => {
-        const here = zones && zones.filter(z => reaches(z, box));
+        const here = zones && zones.filter(z => reaches(z, [box[0] - 250, box[1] - 250, box[2] + 250, box[3] + 250]));       // with the seam beside it
         tile.covered = !!hidden && hidden(box);
         if (tile.covered || here && !here.length && c.z < AFAR) return;
         return draw(tile.getContext('2d', {willReadFrequently: true}), c, sources(c.z, here), here, stop.signal, () => tell(null));
@@ -122,7 +122,7 @@ const country = (() => {
       d[4 * k] = d[4 * k + 1] = d[4 * k + 2] = tone[v];
     }
   }
-  const relief = options => layer({...options, sources: (z, here) => z < AFAR ? WIDE : here ? LAYERS.filter(l => here.some(k => k.kind === l.kind)) : LAYERS});
+  const relief = options => layer({...options, sources: (z, here) => z < AFAR ? WIDE : here ? LAYERS.filter(l => here.some(k => k.kind === l.kind || l.kind === '5')) : LAYERS});       // the 5 m model has the whole country, the seams too
 
   // ── the old maps ──
   // `gap`: how wide a black patch is on them only where a sheet is missing; `lost`: where they are blank
