@@ -49,7 +49,8 @@ function satelliteYears({TEXT, el, drawer, tiles: {archive, list, deepest}, told
     }
     function found(v, z, on, last) {
       if (off.aborted) return;
-      const had = years.days.find(d => d.on === on), day = had && had.z >= z ? had : {on, z, address: (z, x, y) => `${archive}/WMTS/1.0.0/default028mm/MapServer/tile/${v.n}/${z}/${y}/${x}`};
+      const had = years.days.find(d => d.on === on), day = had && had.z >= z ? had : {on, z, early: v.out < '2022-06-08', address: (z, x, y) => `${archive}/WMTS/1.0.0/default028mm/MapServer/tile/${v.n}/${z}/${y}/${x}`};
+      // `early`: from then on Esri names fewer sources
       if (day !== had) years.days = years.days.filter(d => d !== had).concat(day).sort((a, b) => a.on < b.on ? -1 : 1);
       if (last || had && newest === had) newest = day;
       if (years.at ? years.at === had : last && years.wide) years.at = day;

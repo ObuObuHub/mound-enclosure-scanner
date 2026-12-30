@@ -1,6 +1,6 @@
 /* What lies under the scans, over the whole country. The relief, as RO-LiDAR GeoQuickView (A. Hegyi, arXiv:2606.08876) shows the
    terrain models that ANCPI has published: at each place the finest, and where it has a gap, the next one. The old military maps that
-   geo-spatial.org has put together (eHarta), one over another in the same way. And the names of towns and villages. */
+   geo-spatial.org has put together (eHarta), one over another in the same way, and the map of Wallachia of 1864. And the names of towns and villages. */
 const country = (() => {
   const SIDE = 256, WORLD = 20037508.342789244, MOST = 6, KEPT = 80, LEVEL = 155, CLEAR = 1.8, AFAR = 10, BORDER = 12;      // MOST: pictures asked for at a time; LEVEL: the grey of level ground; CLEAR: how much stronger low forms are drawn; AFAR: below this zoom the country is seen from afar, below BORDER it ends at its border
   const ALL = [-WORLD, -WORLD, WORLD, WORLD], meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], place = ({z, x, y}) => { const s = 2 * WORLD / 2 ** z; return [x * s - WORLD, WORLD - (y + 1) * s, (x + 1) * s - WORLD, WORLD - y * s]; };
@@ -23,8 +23,9 @@ const country = (() => {
   // from each server only a few at a time, first what was asked for last: that is what the map shows now
   const queue = () => { const line = []; let asked = 0; return async job => { if (asked < MOST) asked++; else await new Promise(go => line.push(go)); try { return await job(); } finally { line.length ? line.pop()() : asked--; } }; };
   const had = new Map(), lidar = queue(), old = queue();
-  // `s`: a source: {name, first, last, box, queue, address, clean, lost}
+  // `s`: a source: {name, first, last, box, queue, address, clean, lost}, or with `drawn` in place of the last three, one that draws its squares itself
   async function brought(s, {z, x, y}) {
+    if (s.drawn) return s.drawn({z, x, y});
     const r = await fetch(s.address(z, x, y), {signal: AbortSignal.timeout(30000)});
     if (!r.ok) { if (r.body) r.body.cancel(); if (r.status === 404 || r.status === 400) return null; throw new Error(`${s.name} ${r.status}`); }
     const image = await createImageBitmap(await r.blob()), sheet = document.createElement('canvas'), pen = sheet.getContext('2d', {willReadFrequently: true});
@@ -51,14 +52,14 @@ const country = (() => {
   }
   // Sources drawn on one square of the map, each under those before it, until no gap is left; closer than the last pictures of one, a part of them.
   async function draw(pen, c, sources, here, signal, shown) {
-    const box = place(c), afar = c.z < AFAR, N = 9, spots = [...Array(N * N).keys()].map(i => [(i % N + .5) / N, ((i / N | 0) + .5) / N]).filter(([u, v]) => !here || here.some(z => within(z, box[0] + u * (box[2] - box[0]), box[3] - v * (box[3] - box[1]))));
+    const box = place(c), afar = c.z < AFAR, N = 64, spots = [...Array(N * N).keys()].map(i => [(i % N + .5) / N, ((i / N | 0) + .5) / N]), wanted = ([u, v]) => !here || here.some(z => within(z, box[0] + u * (box[2] - box[0]), box[3] - v * (box[3] - box[1])));
     pen.globalCompositeOperation = 'destination-over';
     for (const s of sources) {
       if (c.z < s.first || !meet(s.box, box)) continue;
       const at = Math.min(s.last, c.z), k = 2 ** (c.z - at), part = SIDE / k, sheet = await picture(s, {z: at, x: Math.floor(c.x / k), y: Math.floor(c.y / k)}, signal);
       if (!sheet) continue;
       pen.drawImage(sheet, (c.x % k) * part, (c.y % k) * part, part, part, 0, 0, SIDE, SIDE);
-      const d = pen.getImageData(0, 0, SIDE, SIDE).data, whole = afar ? d.every((v, i) => i % 4 < 3 || v > 250) : spots.every(([u, v]) => d[4 * ((v * SIDE | 0) * SIDE + (u * SIDE | 0)) + 3] > 250);
+      const d = pen.getImageData(0, 0, SIDE, SIDE).data, whole = afar ? d.every((v, i) => i % 4 < 3 || v > 250) : !spots.some(s => d[4 * ((s[1] * SIDE | 0) * SIDE + (s[0] * SIDE | 0)) + 3] <= 250 && wanted(s));
       if (c.z < BORDER && here) ended(pen, box);
       shown();
       if (whole) return;
@@ -67,8 +68,9 @@ const country = (() => {
   const shape = (rings, box) => { const path = new Path2D(), size = SIDE / (box[2] - box[0]); rings.forEach(r => { r.forEach(([X, Y], i) => path[i ? 'lineTo' : 'moveTo']((X - box[0]) * size, (box[3] - Y) * size)); path.closePath(); }); return path; };
   // the models and the maps reach beyond the border, over the sea too: the country ends where there is something to scan
   function ended(pen, box) {
-    const sheet = document.createElement('canvas'), ink = sheet.getContext('2d'), land = shape(zones.flatMap(z => z.rings.map(r => r.line)), box);
-    sheet.width = sheet.height = SIDE; ink.lineWidth = 3; ink.fill(land); ink.stroke(land);             // the line closes the seams between one resolution and the next
+    const sheet = document.createElement('canvas'), ink = sheet.getContext('2d');
+    sheet.width = sheet.height = SIDE; ink.lineWidth = Math.max(3, 500 * SIDE / (box[2] - box[0]));
+    zones.forEach(z => { const land = shape(z.rings.map(r => r.line), box); ink.fill(land, 'evenodd'); ink.stroke(land); });             // each by itself, for some lie over others; the line closes the seams between them, up to 500 m of the web map
     pen.save(); pen.globalCompositeOperation = 'destination-in'; pen.drawImage(sheet, 0, 0); pen.restore();
   }
   // A layer of the map. `sources`: those of one square, given its zoom and the zones it meets; `hidden`: whether something lies over it, so that nothing of it would be seen.
@@ -130,7 +132,32 @@ const country = (() => {
   const soviet = sheets('mozaic_soviet_50k', 15, 8, [[[2925000, 6133610], [3010000, 6131850], [3010000, 6170000], [2925000, 6170000]], [[2800000, 5414000], [2870000, 5413610], [2870000, 5390000], [2800000, 5390000]]]);
   const wide = sheets('mozaic_soviet100k', 14, 8, [square(2448600, 6051100, 2505100, 6107300), square(2726900, 5413500, 2783400, 5465900)]);
   const austrian = sheets('mozaic_austrian_200k', 13, 2, [square(2987370, 6023907, 3100248, 6193804)]);
-  const OLD = {plans: [plans, soviet, wide, austrian], soviet: [soviet, wide, austrian], austrian: [austrian, wide]};
+  // Wallachia, printed by C. Szathmári in 1864 from the Austrian survey of 1855-1859. Mihai Ilie has put its sheets together and cut them into tiles, at the closest of 8 levels one of PART dots. FIT: where a point of the web map
+  // lies on it, in dots, within 2 m of what its own projection gives (Cassini-Soldner from the observatory of Sibiu: Timar, Bartos-Elekes). EDGE: where its drawing ends, in 64 dots; around it the paper is empty.
+  const PART = [919, 614], CLOSEST = 7, FIT = [[47587.03, 27588.27], [-596.07, -43141.83], [-0.38, 706.15], [0.45, 0.34], [43190.89, -599.46], [-1421.99, -0.6], [-0.85, 1.36], [-9.93, -715.3], [-0.35, -0.67], [-7.88, -0.46]];
+  const EDGE = '40,397 81,430 111,439 117,452 114,458 105,459 81,445 62,469 40,474 56,527 67,540 92,550 91,570 98,578 116,581 159,616 184,618 172,635 149,644 135,668 132,689 149,709 194,723 217,716 230,703 284,703 323,724 386,733 458,757 465,766 525,762 536,756 544,767 640,767 664,758 685,767 686,767 698,755 712,761 724,782 739,784 748,794 767,788 827,789 846,770 895,757 896,743 914,728 926,732 941,722 953,700 951,688 978,654 1037,635 1078,637 1154,602 1170,606 1203,592 1223,590 1254,604 1277,599 1311,608 1323,587 1348,586 1355,569 1391,564 1407,549 1421,548 1445,522 1471,472 1467,444 1454,426 1450,395 1431,380 1424,365 1429,360 1445,365 1468,351 1478,330 1483,285 1472,271 1468,248 1482,235 1468,202 1479,187 1458,155 1458,139 1435,120 1401,123 1344,97 1323,102 1313,90 1298,89 1278,56 1250,51 1226,22 1206,22 1175,3 1155,1 1131,1 1101,47 1064,58 1035,14 1024,12 1013,30 1019,46 1006,67 981,68 971,78 958,78 938,107 903,102 889,127 861,119 850,104 835,100 830,108 804,113 769,151 761,132 748,128 738,104 726,100 720,86 650,82 645,77 615,77 528,85 460,110 431,102 413,126 386,123 375,130 357,111 325,110 328,130 320,142 328,157 325,164 270,171 262,182 245,181 235,188 139,189 96,199 79,213 70,239 91,257 50,296 43,340 27,358'.split(' ').map(p => p.split(',').map(v => v * 64)), drawing = {rings: [{line: EDGE, box: [0, 1].flatMap(k => EDGE.map(p => p[k])).reduce((b, v, i) => { const k = i < EDGE.length ? 0 : 1; b[k] = Math.min(b[k], v); b[k + 2] = Math.max(b[k + 2], v); return b; }, [Infinity, Infinity, 0, 0])}]}, cut = new Map();
+  const dots = (x, y) => { const a = (x - 2.81e6) / 3e5, b = (y - 5.56e6) / 3e5, by = [1, b, b * b, b ** 3, a, a * b, a * b * b, a * a, a * a * b, a ** 3]; return [0, 1].map(k => by.reduce((t, v, i) => t + v * FIT[i][k], 0)); };
+  function piece(level, i, j) {
+    const key = [level, i, j].join('_'), k = 2 ** (CLOSEST - level), at = [i * PART[0] * k, j * PART[1] * k];
+    if (!reaches(drawing, [...at, at[0] + PART[0] * k, at[1] + PART[1] * k])) return null;
+    const it = cut.get(key) || fetch(`https://iliemihai.github.io/harta-1864/t/${level}/${i}_${j}.webp`, {signal: AbortSignal.timeout(30000)}).then(async r => { if (r.ok) return createImageBitmap(await r.blob()); if (r.body) r.body.cancel(); if (r.status === 404) return null; throw new Error(`1864 ${r.status}`); });
+    if (!cut.has(key)) it.catch(() => cut.delete(key));
+    cut.delete(key); cut.set(key, it); if (cut.size > 20) cut.delete(cut.keys().next().value);
+    return it.then(image => image && {image, at, k});
+  }
+  async function drawn(c) {
+    const [w, s, e, n] = place(c), o = dots(w, n), p = dots(e, n), q = dots(w, s), r = dots(e, s), sheet = document.createElement('canvas'), pen = sheet.getContext('2d', {willReadFrequently: true});
+    const [a, b, d, f] = [p[0] - o[0], p[1] - o[1], q[0] - o[0], q[1] - o[1]].map(v => v / SIDE), whole = a * f - b * d, level = Math.max(0, CLOSEST - Math.max(0, Math.round(Math.log2(a)))), jobs = [];
+    const [from, to] = [Math.min, Math.max].map(most => [0, 1].map(k => Math.floor(most(o[k], p[k], q[k], r[k]) / PART[k] / 2 ** (CLOSEST - level))));
+    for (let i = from[0]; i <= to[0]; i++) for (let j = from[1]; j <= to[1]; j++) jobs.push(piece(level, i, j));
+    sheet.width = sheet.height = SIDE; pen.imageSmoothingQuality = 'high';
+    pen.setTransform(f / whole, -b / whole, -d / whole, a / whole, (d * o[1] - f * o[0]) / whole, (b * o[0] - a * o[1]) / whole); pen.clip(new Path2D(`M${EDGE.join('L')}Z`));
+    const came = await Promise.all(jobs); if (!came.some(Boolean) && within(drawing, ...dots((w + e) / 2, (s + n) / 2))) throw new Error('1864: no tile');
+    came.forEach(t => { if (t) pen.drawImage(t.image, ...t.at, (t.image.width + .5) * t.k, (t.image.height + .5) * t.k); });       // half a dot over the next one: no lines between them
+    return sheet;
+  }
+  const szathmari = {name: '1864', first: 7, last: 15, box: [2459151, 5357088, 3169060, 5765261], queue: old, drawn}, wallachian = ({x, y}) => within(drawing, ...dots(x, y));
+  const OLD = {plans: [plans, soviet, wide, austrian], soviet: [soviet, wide, austrian], szathmari: [szathmari, soviet, wide, austrian]};
   function opened(d, afar, gap) {
     const n = SIDE * SIDE, ink = new Uint16Array(n), clear = near => { for (let k = 0; k < n; k++) if (near[k] > 0) d[4 * k + 3] = 0; };
     let some = 0;
@@ -166,5 +193,5 @@ const country = (() => {
     }
     map.on('moveend', lay); lay();
   }
-  return {know, relief, military, names};
+  return {know, relief, military, names, wallachian};
 })();

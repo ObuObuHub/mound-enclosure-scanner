@@ -20,11 +20,11 @@ const WORDS = {
     "loading": "Loading the scanner", "making": "Preparing the map", "reading": "Reading {name}", "cutting": "Preparing the terrain",
 
     "views": {"relief": "Relief", "satellite": "Satellite", "old": "Military map", "solid": "3D"},
-    "ages": {"plans": ["1:20,000", ", 1916–1959"], "soviet": ["Soviet", ", 1:50,000"], "austrian": ["Austrian", ", 1:200,000, 1910"]},
+    "ages": {"plans": ["1:20,000", ", 1916–1959"], "soviet": ["Soviet", ", 1:50,000"], "szathmari": ["Szathmári", ", 1:57,600, 1864"]},
     "maps": {
       "plans": "Planuri Directoare de Tragere 1:20,000, 1916–1959; Soviet maps 1:50,000 and 1:100,000",
       "soviet": "Soviet maps 1:50,000 and 1:100,000; Austrian map 1:200,000",
-      "austrian": "Austrian map 1:200,000, 1910; Soviet map 1:100,000"
+      "szathmari": "Szathmári's map 1:57,600, 1864: M. Ilie; Soviet maps 1:50,000 and 1:100,000"
     },
     "otherMaps": "Other military maps", "hues": "Local relief", "huesFull": "Red: higher than the ground around; blue: lower", "curtain": "Compare with the relief", "ran": "RAN sites", "ranFull": "National Archaeological Record of Romania", "ruler": "Measure a distance", "metres": "{d} m", "kilometres": "{d} km",
     "base": "Relief: RO-LiDAR GeoQuickView (A. Hegyi), data © ANCPI. Names: © OpenStreetMap contributors", "streets": "© OpenStreetMap contributors",
@@ -120,11 +120,11 @@ const WORDS = {
     "loading": "Se încarcă scannerul", "making": "Se pregătește harta", "reading": "Se citește {name}", "cutting": "Se pregătește modelul de teren",
 
     "views": {"relief": "Relief", "satellite": "Satelit", "old": "Hartă militară", "solid": "3D"},
-    "ages": {"plans": ["Planuri de tragere", ", 1:20.000, 1916–1959"], "soviet": ["Sovietică", ", 1:50.000"], "austrian": ["Austriacă", ", 1:200.000, 1910"]},
+    "ages": {"plans": ["Planuri de tragere", ", 1:20.000, 1916–1959"], "soviet": ["Sovietică", ", 1:50.000"], "szathmari": ["Szathmári", ", 1:57.600, 1864"]},
     "maps": {
       "plans": "Planurile Directoare de Tragere 1:20.000, 1916–1959; hărțile sovietice 1:50.000 și 1:100.000",
       "soviet": "Hărțile sovietice 1:50.000 și 1:100.000; harta austriacă 1:200.000",
-      "austrian": "Harta austriacă 1:200.000, 1910; harta sovietică 1:100.000"
+      "szathmari": "Harta lui Szathmári 1:57.600, 1864: M. Ilie; hărțile sovietice 1:50.000 și 1:100.000"
     },
     "otherMaps": "Alte hărți militare", "hues": "Relief local", "huesFull": "Roșu: mai sus decât terenul din jur; albastru: mai jos", "curtain": "Comparație cu relieful", "ran": "Situri RAN", "ranFull": "Repertoriul Arheologic Național", "ruler": "Măsurarea distanței", "metres": "{d} m", "kilometres": "{d} km",
     "base": "Relief: RO-LiDAR GeoQuickView (A. Hegyi), date © ANCPI. Toponime: © contribuitorii OpenStreetMap", "streets": "© contribuitorii OpenStreetMap",

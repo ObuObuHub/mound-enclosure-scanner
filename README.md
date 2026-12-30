@@ -6,8 +6,8 @@ Finds burial mounds and earthwork enclosures in LiDAR and other terrain models: 
 
 It runs in your browser, on a computer, a tablet or a phone, with nothing to install, in English or
 [Romanian](https://obuobuhub.github.io/mound-enclosure-scanner/?lang=ro). The map is the relief of the whole country, with a slider
-that lays satellite pictures or old military maps over it: Romanian 1:20,000 (1916–1959), Soviet 1:50,000 and Austrian 1:200,000
-(1910).
+that lays satellite pictures or old military maps over it: Romanian 1:20,000 (1916–1959), Soviet 1:50,000 and, for Oltenia and
+Muntenia, Szathmári's of 1864, 1:57,600.
 
 [![The relief of Romania beside the military maps of 1916–1959](assets/figs/country.jpg)](https://obuobuhub.github.io/mound-enclosure-scanner/)
 
@@ -78,6 +78,7 @@ opens the scanner in your browser. Scans are kept in `~/lidar-scans`; terrain is
   [World Imagery Wayback](https://livingatlas.arcgis.com/wayback/) archive; old maps from
   [geo-spatial.org](https://www.geo-spatial.org/vechi/articole/eHarta), eHarta, CC BY-SA: *Planuri Directoare de Tragere* 1:20,000
   (1916–1959), Soviet maps 1:50,000 and 1:100,000, Austrian map 1:200,000 (1910), each filled from the others where a sheet is missing;
+  Szathmári's map of Wallachia 1:57,600 (1864), its sheets put together by [Mihai Ilie](https://github.com/iliemihai/harta-1864);
   registered sites from RAN, National Institute of Heritage; borders of communes © ANCPI, CC BY 4.0; names of places (`scanner/names.json`,
   ODbL), place search and the map abroad © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors; maps drawn with
   [Leaflet](https://leafletjs.com).
