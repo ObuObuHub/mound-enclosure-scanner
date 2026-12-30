@@ -11,9 +11,10 @@ that lays satellite pictures or old military maps over it: Romanian 1:20,000 (19
 
 [![The relief of Romania beside the military maps of 1916–1959](assets/figs/country.jpg)](https://obuobuhub.github.io/mound-enclosure-scanner/)
 
-Choose a place, what to look for, and a square or a whole commune. The scanned ground is coloured by its local height, and what was
-found is marked on it. Each place opens in four views side by side, relief, satellite, military map and 3D, with a profile of the
-ground, its size and coordinates, and the registered site it belongs to, if there is one.
+Choose a place, what to look for, and a square or a whole commune. The scanned ground is coloured by its local height, in colours that
+can be switched off, and what was found is marked on it. Each place opens in four views side by side: relief, satellite pictures of
+several years, military maps and 3D, with the relief or the satellite picture on it. Beside them are a profile of the ground, its size
+and coordinates, and the registered site it belongs to, if there is one.
 
 [![A mound in a page saved from the scanner](assets/figs/scanner.jpg)](https://obuobuhub.github.io/mound-enclosure-scanner/)
 
@@ -73,7 +74,8 @@ opens the scanner in your browser. Scans are kept in `~/lidar-scans`; terrain is
   © ANCPI, read from its web maps as needed; the broad shape of the land from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen), produced using
   Copernicus data and information funded by the European Union (EU-DEM), and SRTM, courtesy of the U.S. Geological Survey.
 - **Mounds and enclosures used in training:** listed in the two studies.
-- **In the scanner:** satellite pictures, powered by [Esri](https://www.esri.com); old maps from
+- **In the scanner:** satellite pictures, powered by [Esri](https://www.esri.com), the earlier ones from its
+  [World Imagery Wayback](https://livingatlas.arcgis.com/wayback/) archive; old maps from
   [geo-spatial.org](https://www.geo-spatial.org/vechi/articole/eHarta), eHarta, CC BY-SA: *Planuri Directoare de Tragere* 1:20,000
   (1916–1959), Soviet maps 1:50,000 and 1:100,000, Austrian map 1:200,000 (1910), each filled from the others where a sheet is missing;
   registered sites from RAN, National Institute of Heritage; borders of communes © ANCPI, CC BY 4.0; names of places (`scanner/names.json`,

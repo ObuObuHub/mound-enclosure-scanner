@@ -82,8 +82,8 @@ const detail = (() => {
   }
 
   // The relief of one square of the map, coloured as the scanner colours it (see pictures.py). g: the heights around, in cells of 2 m;
-  // inside: whether a point, in metres east and north of the middle of g, was scanned.
-  function paint(g, light, x, y, inside) {
+  // inside: whether a point, in metres east and north of the middle of g, was scanned; vivid: not only in greys.
+  function paint(g, light, x, y, inside, vivid = true) {
     const {n, z, gap, map: [X, Y, Xe, Ye, Xn, Yn]} = g, t = mean(z, n, 1), wide = mean(t, n, 15), above = t.map((v, k) => v - wide[k]), usual = mean(above.map(v => v * v), n, 31), slope = new Float32Array(n * n), rough = new Float32Array(n * n);
     for (let i = 1; i < n - 1; i++) for (let j = 1; j < n - 1; j++) { const k = i * n + j, e = (t[k + 1] - t[k - 1]) / 2, s = (t[k + n] - t[k - n]) / 2; slope[k] = e + s; rough[k] = e * e + s * s; }
     const tint = above.map((v, k) => Math.max(-1, Math.min(1, v / (2.2 * Math.sqrt(usual[k] + .0009))))), uneven = mean(rough, n, 31);
@@ -96,7 +96,7 @@ const detail = (() => {
       const c = east / 2 + n / 2 - .5, r = n / 2 - north / 2 - .5, a = c | 0, b = r | 0, k = b * n + a, s = c - a, q = r - b;
       if (gap[Math.round(r) * n + Math.round(c)]) continue;
       const of = f => (f[k] * (1 - s) + f[k + 1] * s) * (1 - q) + (f[k + n] * (1 - s) + f[k + n + 1] * s) * q;
-      const colour = of(tint), up = Math.max(0, colour), down = Math.max(0, -colour), lamp = Math.max(.15, Math.min(1, .62 + (of(slope) + fine[p]) * .504 / (2.2 * Math.sqrt(of(uneven) + restless[p] + .0009)))) * 1.25, plain = 200 * (1 - up - down);
+      const colour = vivid ? of(tint) : 0, up = Math.max(0, colour), down = Math.max(0, -colour), lamp = Math.max(.15, Math.min(1, .62 + (of(slope) + fine[p]) * .504 / (2.2 * Math.sqrt(of(uneven) + restless[p] + .0009)))) * 1.25, plain = 200 * (1 - up - down);
       d[4 * p] = (plain + 235 * up + 80 * down) * lamp; d[4 * p + 1] = (plain + 110 * up + 120 * down) * lamp; d[4 * p + 2] = (plain + 70 * up + 215 * down) * lamp; d[4 * p + 3] = 255;
     }
     return out;

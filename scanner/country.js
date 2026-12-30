@@ -82,11 +82,13 @@ const country = (() => {
       tile.width = tile.height = SIDE;
       ready.then(() => {
         const here = zones && zones.filter(z => reaches(z, box));
-        if (hidden && hidden(box) || here && !here.length && c.z < AFAR) return;
+        tile.covered = !!hidden && hidden(box);
+        if (tile.covered || here && !here.length && c.z < AFAR) return;
         return draw(tile.getContext('2d', {willReadFrequently: true}), c, sources(c.z, here), here, stop.signal, () => tell(null));
       }).then(() => tell(null), e => { if (!stop.signal.aborted) { console.error(e); tell(e); } });
       return tile;
     },
+    uncover() { Object.keys(this._tiles).forEach(k => { if (this._tiles[k].el.covered) this._removeTile(k); }); this._update(); },        // what lay over them is gone
     _initTile(tile) { L.GridLayer.prototype._initTile.call(this, tile); tile.style.width = tile.style.height = SIDE + 1 + 'px'; }        // they overlap by a pixel: no lines between them at any zoom
   });
   const layer = options => new Layer({maxZoom: 20, ...options}).on('tileunload', e => e.tile.stop.abort());

@@ -22,11 +22,11 @@ const WORDS = {
     "views": {"relief": "Relief", "satellite": "Satellite", "old": "Military map", "solid": "3D"},
     "ages": {"plans": ["1:20,000", ", 1916–1959"], "soviet": ["Soviet", ", 1:50,000"], "austrian": ["Austrian", ", 1:200,000, 1910"]},
     "maps": {
-      "plans": "Planuri Directoare de Tragere 1:20,000, 1916–1959; where a sheet is missing, the Soviet maps 1:50,000 and 1:100,000",
-      "soviet": "Soviet maps 1:50,000; where a sheet is missing, 1:100,000 or the Austrian map 1:200,000",
-      "austrian": "Austrian map 1:200,000, 1910; where it is blank, the Soviet map 1:100,000"
+      "plans": "Planuri Directoare de Tragere 1:20,000, 1916–1959; Soviet maps 1:50,000 and 1:100,000",
+      "soviet": "Soviet maps 1:50,000 and 1:100,000; Austrian map 1:200,000",
+      "austrian": "Austrian map 1:200,000, 1910; Soviet map 1:100,000"
     },
-    "curtain": "Compare with the relief", "ran": "RAN sites", "ranFull": "National Archaeological Record of Romania", "ruler": "Measure a distance", "metres": "{d} m", "kilometres": "{d} km",
+    "otherMaps": "Other military maps", "hues": "Local relief", "huesFull": "Red: higher than the ground around; blue: lower", "curtain": "Compare with the relief", "ran": "RAN sites", "ranFull": "National Archaeological Record of Romania", "ruler": "Measure a distance", "metres": "{d} m", "kilometres": "{d} km",
     "base": "Relief: RO-LiDAR GeoQuickView (A. Hegyi), data © ANCPI. Names: © OpenStreetMap contributors", "streets": "© OpenStreetMap contributors",
     "terrain": "Terrain: {name}", "heights": "© ANCPI, {a}", "through": "LAKI II: Mapterhorn", "pictured": "RO-LiDAR GeoQuickView (A. Hegyi), data © ANCPI", "surveys": {},
 
@@ -46,7 +46,7 @@ const WORDS = {
     "back": "Close", "before": "Previous", "after": "Next", "copy": "Copy", "copied": "Copied", "googleMaps": "Open in Google Maps",
     "turn": "The place in 3D", "times": "vertical exaggeration × {x}", "larger": "Open large", "smaller": "Close", "picture": "Save as picture",
     "winds": "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW", "step": "contour interval {d} m", "profile": "profile: vertical exaggeration × {x}", "lit": "light from {d}",
-    "noMap": "This picture could not be loaded.", "flat": "This browser cannot draw in 3D.",
+    "noMap": "This picture could not be loaded.", "years": "Satellite pictures of other years", "noYears": "Not all years could be loaded.", "taken": "satellite picture of {d}", "flat": "This browser cannot draw in 3D.",
 
     "notFound": "No place called “{q}” was found in Romania.", "searchDown": "The place search is not answering. Tap the map instead.", "outside": "There is no terrain data outside Romania.",
     "slow": "Running without a graphics card. For a faster scan choose Runtime, Change runtime type, T4 GPU.", "blocked": "The browser blocked the new tab. Allow pop-ups for this page, then open the map again.",
@@ -122,11 +122,11 @@ const WORDS = {
     "views": {"relief": "Relief", "satellite": "Satelit", "old": "Hartă militară", "solid": "3D"},
     "ages": {"plans": ["Planuri de tragere", ", 1:20.000, 1916–1959"], "soviet": ["Sovietică", ", 1:50.000"], "austrian": ["Austriacă", ", 1:200.000, 1910"]},
     "maps": {
-      "plans": "Planurile Directoare de Tragere 1:20.000, 1916–1959; unde lipsește o foaie, hărțile sovietice 1:50.000 și 1:100.000",
-      "soviet": "Hărțile sovietice 1:50.000; unde lipsește o foaie, 1:100.000 sau harta austriacă 1:200.000",
-      "austrian": "Harta austriacă 1:200.000, 1910; unde este goală, harta sovietică 1:100.000"
+      "plans": "Planurile Directoare de Tragere 1:20.000, 1916–1959; hărțile sovietice 1:50.000 și 1:100.000",
+      "soviet": "Hărțile sovietice 1:50.000 și 1:100.000; harta austriacă 1:200.000",
+      "austrian": "Harta austriacă 1:200.000, 1910; harta sovietică 1:100.000"
     },
-    "curtain": "Comparație cu relieful", "ran": "Situri RAN", "ranFull": "Repertoriul Arheologic Național", "ruler": "Măsurarea distanței", "metres": "{d} m", "kilometres": "{d} km",
+    "otherMaps": "Alte hărți militare", "hues": "Relief local", "huesFull": "Roșu: mai sus decât terenul din jur; albastru: mai jos", "curtain": "Comparație cu relieful", "ran": "Situri RAN", "ranFull": "Repertoriul Arheologic Național", "ruler": "Măsurarea distanței", "metres": "{d} m", "kilometres": "{d} km",
     "base": "Relief: RO-LiDAR GeoQuickView (A. Hegyi), date © ANCPI. Toponime: © contribuitorii OpenStreetMap", "streets": "© contribuitorii OpenStreetMap",
     "terrain": "Teren: {name}", "heights": "© ANCPI, {a}", "through": "LAKI II: Mapterhorn", "pictured": "RO-LiDAR GeoQuickView (A. Hegyi), date © ANCPI", "surveys": {"LAKI II, from Mapterhorn": "LAKI II, prin Mapterhorn"},
 
@@ -146,7 +146,7 @@ const WORDS = {
     "back": "Închidere", "before": "Locul anterior", "after": "Locul următor", "copy": "Copiere", "copied": "Copiat", "googleMaps": "Deschidere în Google Maps",
     "turn": "Locul în 3D", "times": "exagerare verticală × {x}", "larger": "Mărire", "smaller": "Închidere", "picture": "Salvare ca imagine",
     "winds": "N NNE NE ENE E ESE SE SSE S SSV SV VSV V VNV NV NNV", "step": "echidistanța curbelor de nivel {d} m", "profile": "profil: exagerare verticală × {x}", "lit": "iluminare dinspre {d}",
-    "noMap": "Imaginea nu a putut fi încărcată.", "flat": "Acest browser nu poate afișa în 3D.",
+    "noMap": "Imaginea nu a putut fi încărcată.", "years": "Imagini satelitare din alți ani", "noYears": "Nu toți anii s-au încărcat.", "taken": "imagine satelitară din {d}", "flat": "Acest browser nu poate afișa în 3D.",
 
     "notFound": "„{q}” nu s-a găsit în România.", "searchDown": "Căutarea localităților nu răspunde. Alegeți locul direct pe hartă.", "outside": "În afara României nu există date de teren.",
     "slow": "Rulează fără placă grafică. Pentru o scanare mai rapidă, alegeți Execuție (Runtime), Schimbați tipul execuției (Change runtime type), T4 GPU.", "blocked": "Browserul a blocat fila nouă. Permiteți ferestrele pop-up pentru această pagină, apoi deschideți din nou harta.",

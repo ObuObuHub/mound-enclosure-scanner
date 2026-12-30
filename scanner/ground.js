@@ -57,7 +57,7 @@ function groundView({TEXT, fill, num, el, still, tiles, seen}) {
     }`], [gl.FRAGMENT_SHADER, `#version 300 es
     ${exact}
     in vec2 at;
-    uniform sampler2D lie, rise, drape; uniform int part; uniform float dressed, times, every, from, size, top, cell;
+    uniform sampler2D lie, rise, drape; uniform int part; uniform float dressed, vivid, times, every, from, size, top, cell;
     uniform vec2 right, slope; uniform vec3 lamp;
     out vec4 ink;
     vec2 sheet(vec2 at) { return vec2(at.x, -at.y) / size + .5; }
@@ -75,11 +75,11 @@ function groundView({TEXT, fill, num, el, still, tiles, seen}) {
     void main() {
       if (part == 1) { ink = vec4(vec3(.66, .675, .665) * (.86 + .14 * abs(dot(abs(at.x) > abs(at.y) ? vec2(1., 0.) : vec2(0., 1.), right))), 1.); return; }
       vec4 l = texture(lie, sheet(at)), r = texture(rise, sheet(at));
-      float lit = max(dot(normalize(vec3(-l.xy * times - slope, 1.)), lamp), 0.) / lamp.z, light = .36 * mix(.35, 1., l.z) + .64 * min(lit, 1.75) * sun();
-      vec3 c = dressed > .5 ? texture(drape, sheet(at)).rgb * mix(1., light, .55) : (vec3(.83) * (1. - abs(r.y)) + (r.y > 0. ? vec3(.92, .43, .275) : vec3(.33, .49, .86)) * abs(r.y)) * light;
+      float lit = max(dot(normalize(vec3(-l.xy * times - slope, 1.)), lamp), 0.) / lamp.z, light = dressed > .5 ? 1. : .36 * mix(.35, 1., l.z) + .64 * min(lit, 1.75) * sun();
+      vec3 c = dressed > .5 ? texture(drape, sheet(at)).rgb : mix(vec3(.83), r.y > 0. ? vec3(.92, .43, .275) : vec3(.33, .49, .86), abs(r.y) * vivid) * light;
       c = mix(c, vec3(.55), .8 * l.w);                        // nothing was measured here
-      float v = (r.x + dot(slope, at) + from) / every, w = fwidth(v), fifth = step(mod(floor(v + .5), 5.), .5);      // contours, every fifth heavier
-      c = mix(c, vec3(.12, .15, .17), (1. - smoothstep(.0, 1., abs(fract(v - .5) - .5) / w - .3 - .3 * fifth)) * mix(.3, .5, dressed) * (1. - smoothstep(.25, .5, w)));
+      float v = (r.x + dot(slope, at) + from) / every, w = fwidth(v), fifth = step(mod(floor(v + .5), 5.), .5);      // contours, every fifth heavier; none and no shade on a photograph, where they would hide the marks in the fields, or draw some
+      c = mix(c, vec3(.12, .15, .17), (1. - smoothstep(.0, 1., abs(fract(v - .5) - .5) / w - .3 - .3 * fifth)) * .3 * (1. - dressed) * (1. - smoothstep(.25, .5, w)));
       float s = dot(at, vec2(right.y, -right.x));             // where the profile runs
       c = mix(c, vec3(.12, .15, .17), (1. - smoothstep(.3, 1.3, abs(s) / fwidth(s))) * .55);
       ink = vec4(c, 1.);
@@ -113,10 +113,10 @@ function groundView({TEXT, fill, num, el, still, tiles, seen}) {
   const sheet = document.createElement('canvas'), pen = sheet.getContext('2d');
   sheet.width = sheet.height = 1024;
   let laid = null;
-  function lay({address, deepest, side}) {
+  function lay({address, deepest, side}, whole) {            // `whole`: it takes the place of the one before at once, when all of it is there
     const [X, Y, Xe, Ye, Xn, Yn] = g.map, turn = Xe * Yn - Xn * Ye, WORLD = 20037508.342789244;
-    const mine = laid = {}, finest = 2 * g.half * Math.hypot(Xe, Ye) / 1024, z = Math.min(deepest, Math.ceil(Math.log2(2 * WORLD / side / finest))), m = 2 * WORLD / side / 2 ** z;
-    pen.setTransform(1, 0, 0, 1, 0, 0); pen.fillStyle = '#d9dbd9'; pen.fillRect(0, 0, 1024, 1024); put();
+    const mine = laid = {address}, finest = 2 * g.half * Math.hypot(Xe, Ye) / 1024, z = Math.min(deepest, Math.ceil(Math.log2(2 * WORLD / side / finest))), m = 2 * WORLD / side / 2 ** z;
+    pen.setTransform(1, 0, 0, 1, 0, 0); pen.fillStyle = '#d9dbd9'; pen.fillRect(0, 0, 1024, 1024); if (!whole) put();
     const s = 512 / g.half, wide = g.half * 1.03 * (Math.abs(Xe) + Math.abs(Xn)), first = v => Math.floor(v / m / side);
     let left = 0, came = 0;
     for (let x = first(X - wide + WORLD); x <= first(X + wide + WORLD); x++) for (let y = first(WORLD - Y - wide); y <= first(WORLD - Y + wide); y++) {
@@ -130,7 +130,8 @@ function groundView({TEXT, fill, num, el, still, tiles, seen}) {
           pen.drawImage(picture, 0, 0, side + .6, side + .6);
         }
         if (!--left && !came) set.note.textContent = TEXT.noMap;
-        if (!left || came % 4 === 1) put();
+        if (!left || !whole && came % 4 === 1) put();
+        if (!left) { mine.there = true; seen.laid(); }
       };
       picture.crossOrigin = 'anonymous'; picture.onload = () => done(true); picture.onerror = () => done(false);
       picture.src = address(z, x, y);
@@ -152,10 +153,11 @@ function groundView({TEXT, fill, num, el, still, tiles, seen}) {
   const LIGHT = [-.612, .612];                                // from the upper left, about 30 degrees above the horizon
   let g = null, place = null, home = null, turn = 0, tilt = 90, zoom = 1, aim = [0, 0], view = 'relief', corners = [], lines = 1, frame = null, met = false;
   function said() { set.times.textContent = fill(TEXT.times, {x: set.slide.value}); draw(); }
-  function wear(name) {
+  function wear(name, whole = false) {
+    if (whole && laid && laid.address === tiles[name].address) return;       // it is there, or on its way
     view = name; set.note.textContent = ''; set.credit.textContent = tiles[view].credit;
     if (!g) return;
-    if (tiles[view].address) lay(tiles[view]); else { laid = null; draw(); }
+    if (tiles[view].address) lay(tiles[view], whole && !!laid && !!laid.there); else { laid = null; draw(); }
   }
 
   // ── the camera ──
@@ -192,7 +194,7 @@ function groundView({TEXT, fill, num, el, still, tiles, seen}) {
     if (canvas.width !== width || canvas.height !== height) { canvas.width = width; canvas.height = height; }
     gl.viewport(0, 0, width, height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniformMatrix4fv(spot.see, false, v.see); gl.uniform1i(spot.n, g.n); gl.uniform2fv(spot.right, v.right); gl.uniform2f(spot.slope, g.plane[0], g.plane[1]); gl.uniform3fv(spot.lamp, lampOver(v));
-    Object.entries({dressed: +!!tiles[view].address, cell: g.cell, times: v.x, low: floor(v.x), deep: deep(v.x), every: lines, top: g.top, size: 2 * g.half, from: (g.low + g.plane[2]) % (5 * lines)}).forEach(([k, x]) => gl.uniform1f(spot[k], x));
+    Object.entries({dressed: +!!tiles[view].address, vivid: +!tiles.relief.plain, cell: g.cell, times: v.x, low: floor(v.x), deep: deep(v.x), every: lines, top: g.top, size: 2 * g.half, from: (g.low + g.plane[2]) % (5 * lines)}).forEach(([k, x]) => gl.uniform1f(spot[k], x));
     gl.uniform1i(spot.part, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * g.n, g.n - 1);
     gl.uniform1i(spot.part, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * g.n, 4);
   }
@@ -251,7 +253,7 @@ function groundView({TEXT, fill, num, el, still, tiles, seen}) {
   // ── a picture to keep: the ground as it is seen now, its profile and what they show ──
   function picture() {
     const w = 1200, h = 760, k = 2, s = 3.2, foot = Math.round(chart.H * s), words = seen.caption(place), page = el('canvas', {width: w * k, height: (h + foot + 40 + 26 * (words.length + 2)) * k}), x = page.getContext('2d');
-    const v = look(w, h), lamp = lampOver(v), font = getComputedStyle(scene).fontFamily, at = names(v);
+    const v = look(w, h), lamp = lampOver(v), font = getComputedStyle(scene).fontFamily, at = names(v), photo = !!tiles[view].address;
     render(v, w * k, h * k);
     x.fillStyle = '#fff'; x.fillRect(0, 0, page.width, page.height); x.drawImage(canvas, 0, 0); draw();
     x.scale(k, k); x.fillStyle = INK; x.textAlign = 'center'; x.font = '600 24px ' + font;
@@ -265,7 +267,7 @@ function groundView({TEXT, fill, num, el, still, tiles, seen}) {
       if (style.stroke !== 'none') { x.strokeStyle = style.stroke; x.lineWidth = parseFloat(style.strokeWidth); x.stroke(d); }
     }
     x.restore(); x.textAlign = 'left'; x.font = '19px ' + font; x.fillStyle = INK;
-    [...words, [fill(TEXT.times, {x: v.x}), fill(TEXT.step, {d: num(lines, 1)}), fill(TEXT.profile, {x: chart.steep}), fill(TEXT.lit, {d: winds(Math.atan2(lamp[0], lamp[1]) / RAD)})].filter(Boolean).join(' · '),
+    [...words, [fill(TEXT.times, {x: v.x}), !photo && fill(TEXT.step, {d: num(lines, 1)}), fill(TEXT.profile, {x: chart.steep}), !photo && fill(TEXT.lit, {d: winds(Math.atan2(lamp[0], lamp[1]) / RAD)})].filter(Boolean).join(' · '),
       [...new Set([tiles.relief.credit, tiles[view].credit])].join(' · ')].forEach((t, i) => x.fillText(t, 40, h + foot + 50 + 26 * i, w - 80));
     page.toBlob(b => seen.keep(b, place), 'image/png');
   }
@@ -343,7 +345,7 @@ function groundView({TEXT, fill, num, el, still, tiles, seen}) {
   }
   speak();
   return {
-    leave, wear, speak,
+    leave, wear, speak, shows: address => !!laid && laid.address === address && !!laid.there,
     show(p, ground, view, more) {
       const again = place && place.e === p.e && place.n === p.n;
       home = {view, more}; place = p;

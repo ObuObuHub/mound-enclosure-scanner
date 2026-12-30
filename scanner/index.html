@@ -47,8 +47,8 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #ages { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: inherit; gap: 6px; }
 #app #ages button { height: 32px; padding: 0 13px; border: 0; border-radius: 16px; font-size: 15px; box-shadow: 0 1px 5px rgba(31,40,45,.4); pointer-events: auto; }
 #app:not([data-room=result]):not([data-room=place]) :is(#ran, .ruler) { display: none; }
-#app #ran { height: 42px; border: 0; border-radius: 21px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 13px; color: var(--soft); }
-#app #ran[aria-pressed=true] { color: var(--ink); }
+#app :is(#ran, #hues) { height: 42px; border: 0; border-radius: 21px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 13px; color: var(--soft); }
+#app :is(#ran, .hues)[aria-pressed=true] { color: var(--ink); }
 #ran i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--edge); }
 #ran[aria-pressed=true] i { border-color: var(--site); background: var(--site); box-shadow: inset 0 0 0 1.5px #fff; }
 .leaflet-container .leaflet-control-attribution { font-size: 11px; }
@@ -184,7 +184,36 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 [data-views="3"] #map, [data-views="2"] :is(#map, #solid) { grid-row: span 2; }
 .view { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--shade); }
 .view .chart { position: absolute; inset: 0; background: var(--relief); font: inherit; z-index: 0; cursor: crosshair; }
-.caption { position: absolute; left: 10px; top: 10px; z-index: 1; height: 34px; line-height: 34px; padding: 0 14px; border-radius: 17px; background: #fff; font-weight: 500; box-shadow: 0 1px 5px rgba(31,40,45,.4); pointer-events: none; }
+.view { container-type: inline-size; }
+.caption { position: absolute; left: 10px; top: 10px; z-index: 1; display: flex; align-items: flex-start; max-width: calc(100% - 128px); pointer-events: none; }
+#solid .caption { max-width: none; }
+.caption > span { position: relative; z-index: 1; height: 34px; line-height: 34px; padding: 0 14px; border-radius: 17px; background: #fff; font-weight: 500; white-space: nowrap; box-shadow: 0 1px 5px rgba(31,40,45,.4); }
+/* behind a title, what else the view can show */
+.tab { display: flex; align-items: center; margin: 1px 0 0 -17px; padding: 2px 3px 2px 20px; border-radius: 0 16px 16px 0; background: #fff; box-shadow: 0 1px 5px rgba(31,40,45,.4); pointer-events: auto; }
+.tab > span { display: flex; flex-wrap: wrap; align-items: center; }
+.tab > span::after { content: attr(data-end); padding: 0 6px; font-size: 14px; color: var(--soft); }
+.tab > span[data-end=""]::after { display: none; }
+#app .tab button { height: 28px; min-width: 28px; padding: 0 8px; border: 0; border-radius: 14px; background: none; font-size: 14px; font-variant-numeric: tabular-nums; }
+#app .tab button[aria-checked=true] { background: var(--ink); color: #fff; }
+#app .tab .more { display: flex; align-items: center; padding: 0 6px; }
+.more :is(i, b) { white-space: pre; font: inherit; }
+.more > :nth-last-child(2) { margin-right: 7px; }
+.tab .late { opacity: .45; }
+.tab.none, #hues.none { display: none !important; }
+#app .tab .hues { display: flex; align-items: center; gap: 6px; color: var(--soft); }
+#app .tab .hues[aria-pressed=true] { color: var(--ink); }
+.hues i { width: 14px; height: 14px; border-radius: 50%; background: linear-gradient(90deg, var(--edge) 50%, transparent 50%); border: 1.5px solid var(--edge); }
+.hues[aria-pressed=true] i { border: 0; background: linear-gradient(90deg, #eb6e46 50%, #5078d7 50%); }
+/* the row above the map keeps clear of the languages and of the search; beside the search the colours are only their sign */
+@media (max-width: 1180px) { #app:not(.sheet, .slim, [data-room=place]) #top { right: calc(112px + var(--aside)); } #app.folded:not(.sheet, .slim, [data-room=place]) #top { right: 484px; } }
+.sheet:not(.phone):is([data-room=find], [data-room=choose]) #hues { width: 42px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
+.sheet:not(.phone):has(#hues:not(.none)) #find { width: calc(100% - 344px); }
+#views { position: relative; z-index: 1; }
+.beside { display: flex; align-items: center; width: 0; box-shadow: none !important; }         /* takes no room: the switch stays in the middle */
+.beside .tab { flex: none; margin: 0 0 0 -27px; padding: 4px 5px 4px 24px; border-radius: 0 19px 19px 0; }
+@media (min-width: 1201px) { .beside .tab { max-width: calc(50vw - 170px); } }
+@media (max-width: 1200px) { .beside .tab > span { position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 220px); padding: 2px 3px; border-radius: 16px; background: #fff; box-shadow: 0 1px 5px rgba(31,40,45,.4); } }
+#solid:has(> .lost) .tab { display: none; }
 #app:not([data-room=place]) :is(.view, .caption), [data-room=place]:not(.large) #top, [data-room=place] .leaflet-control-zoom { display: none; }
 .cross { pointer-events: none !important; }
 .cross::before, .cross::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 0 1px var(--ink); }
@@ -209,12 +238,12 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 
 /* in 3D: beside the maps, or opened large in their place */
 #app .scene { position: absolute; inset: 0; overflow: hidden; background: var(--shade); }
-#app .scene canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; }
+#app .scene canvas { position: absolute; inset: 0; width: 100%; height: calc(100% - 26px); cursor: grab; touch-action: none; }
 #app .scene canvas:active { cursor: grabbing; }
 #app .scene > b { position: absolute; transform: translate(-50%, -50%); pointer-events: none; font-weight: 600; }
 #app .scene > .side { font-size: 14px; font-weight: 400; color: var(--soft); }
 #app .scene .note { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); }
-#app .scene .times { position: absolute; left: 10px; bottom: 6px; display: flex; align-items: center; gap: 12px; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+#app .scene .times { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
 #app .scene .times input { width: 110px; height: auto; margin: 0; accent-color: var(--bank); cursor: pointer; }
 #app .scene .tools { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
 #app .scene .tools button { width: 34px; height: 34px; padding: 0; border-color: var(--line); }
@@ -259,14 +288,14 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #app:is(.phone, .slim) #flags button { height: 30px; width: 34px; }
 #app:is(.phone, .slim) #flags svg { width: 21px; height: 14px; }
 :is(.phone, .slim)[data-room=place] #flags { top: calc(6px + env(safe-area-inset-top)); right: 6px; padding: 2px; }
-@media (max-width: 379px) { #app.phone[data-room=place] #flags button { width: 27px; } }
+#app.phone[data-room=place] #flags button { width: 27px; }
 .phone #ages { gap: 4px; }
 .phone #key:not(.off) { grid-template: repeat(4, auto) / repeat(2, auto); grid-auto-flow: column; column-gap: 16px; }
 #app.phone #key button { grid-area: 1 / 1 / 2 / 3; }
 #app.phone #ages button { height: 30px; padding: 0 11px; }
 .phone #ages span { display: none; }
 #app.phone #views button { height: 32px; padding: 0 11px; }
-#app.phone #ran { height: 38px; }
+#app.phone :is(#ran, #hues) { height: 38px; }
 .phone #say { padding: 12px; gap: 10px; }
 .phone .go { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .phone #earlier, .phone #more { padding-left: 12px; padding-right: 12px; }
@@ -281,14 +310,32 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 .phone #list { padding: 0 12px 12px; scroll-padding: 0 12px; }
 .phone #place { display: block; padding: 0 12px 16px; }
 .phone #place dl { margin-top: 14px; }
-:is(.phone, .slim) .caption { left: 6px; top: 6px; height: 28px; line-height: 28px; padding: 0 10px; font-size: 14px; }
+:is(.phone, .slim) .caption { left: 6px; top: 6px; }
+:is(.phone, .slim) .caption > span { height: 28px; line-height: 28px; padding: 0 10px; font-size: 14px; }
+:is(.phone, .slim) .caption .tab { margin-top: 0; padding: 0 1px 0 17px; }
+#app:is(.phone, .slim) .caption .tab button { padding: 0 4px; }
+#app.phone .more > :nth-last-child(2) { margin-right: 3px; }
+:is(.phone, .slim) .caption .tab > span[role=radiogroup] { top: calc(100% + 6px); max-width: calc(100cqw - 12px); }
+#app.phone .caption .tab > span[role=radiogroup] button { padding: 0 3px; }
+#app.phone .beside .tab { padding: 3px 1px 3px 19px; }
+/* where the years have no room beside the title, their row hangs under it */
+@container (max-width: 480px) {
+  .caption { max-width: none; }
+  .caption .tab > span[role=radiogroup] { position: absolute; left: 0; top: calc(100% + 10px); width: max-content; max-width: calc(100cqw - 20px); padding: 2px 3px; border-radius: 16px; background: #fff; box-shadow: 0 1px 5px rgba(31,40,45,.4); }
+}
+@container (max-width: 260px) { .caption .tab .more i { display: none; } }
+@container (max-width: 185px) { .caption .tab .more b { display: none; } #app.phone .caption .tab > span[role=radiogroup] button { padding: 0 2px; } }
+@container (max-width: 200px) { .phone [data-views="3"] .caption > span { padding: 0 6px; font-size: 13px; } .phone [data-views="3"] .caption .tab { padding-left: 15px; } #app.phone [data-views="3"] .caption .tab .more { min-width: 25px; padding: 0 2px; } }        /* beside the languages */
+@media (max-width: 379px) { .beside .more b { display: none; } }
+.phone .beside .tab > span { left: auto; right: 0; transform: none; max-width: calc(100% - 112px); }
+.phone .beside .more i { display: none; }
 #app.phone #solid .tools { right: 6px; top: 6px; }
 #app:is(.phone, .slim) [data-views="2"] #solid .tools { right: 84px; top: 6px; }
 #app.phone #solid :is(.keep, .times input) { display: none; }
 #app.phone #left > .scene .tools { top: calc(56px + env(safe-area-inset-top)); }
 /* one place opened large has the whole screen */
 #app.large[data-room] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-.large #panel, #app.large #ran { display: none; }
+.large #panel, #app.large :is(#ran, #hues) { display: none; }
 .large :is(.view, .caption) { visibility: hidden; }
 .large #views:not(:has([data-name=satellite])) { display: none; }
 /* fingers bring the map closer by themselves */
@@ -299,6 +346,7 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 <script src="words.js"></script>
 <script src="detail.js"></script>
 <script src="country.js"></script>
+<script src="years.js"></script>
 <script src="ground.js"></script>
 </head>
 <body>
@@ -406,7 +454,7 @@ const aside = () => parseFloat(getComputedStyle(app).getPropertyValue('--aside')
 const WORLD = 20037508.342789244, span = z => 2 * WORLD / 2 ** z;
 const TILES = {
   relief: {credit: '', brief: '© ANCPI, RO-LiDAR, OpenStreetMap'},
-  satellite: {brief: 'Powered by Esri', credit: 'Powered by Esri. Imagery: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, GIS User Community', linked: 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> (<a href="https://www.esri.com/content/dam/esrisites/en-us/media/legal/platform/platform-legal.pdf" target="_blank" rel="noopener">terms</a>) | Imagery: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, GIS User Community', deepest: 18, side: 256, address: (z, x, y) => `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=AAPTa3HCCfez1P9HX3X8PmYoFFA..9AvSjnD897b-A8wNa36fgbOF27uH_BwZ9ssvKvZgGxy7eZGXpEwby1D3vT4IN4S157ijZaC_7or1VPgSBN5zQ9yIDKXF-9O7_JLR2hkGB7CwuF56MYFuHVLK9SBSujotxRYPjvUUd26C1glXQV0zJuCrNKzutwOs39WJnJ6Hj_5QmgkLKQsGmR90t10NUIDQiHh_JXE0eBuk5pMcbcJBwtbCjzHwgovsiJK8V20ogJQIx7anmdYWWQY.AT1_w5FQCIZX`},
+  satellite: {brief: 'Powered by Esri', credit: 'Powered by Esri. Imagery: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, GIS User Community', linked: 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> (<a href="https://www.esri.com/content/dam/esrisites/en-us/media/legal/platform/platform-legal.pdf" target="_blank" rel="noopener">terms</a>) | Imagery: Esri, Vantor, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS, AeroGRID, IGN, GIS User Community', deepest: 18, side: 256, archive: 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery', list: 'https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json', address: (z, x, y) => `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=AAPTa3HCCfez1P9HX3X8PmYoFFA..9AvSjnD897b-A8wNa36fgbOF27uH_BwZ9ssvKvZgGxy7eZGXpEwby1D3vT4IN4S157ijZaC_7or1VPgSBN5zQ9yIDKXF-9O7_JLR2hkGB7CwuF56MYFuHVLK9SBSujotxRYPjvUUd26C1glXQV0zJuCrNKzutwOs39WJnJ6Hj_5QmgkLKQsGmR90t10NUIDQiHh_JXE0eBuk5pMcbcJBwtbCjzHwgovsiJK8V20ogJQIx7anmdYWWQY.AT1_w5FQCIZX`},
   old: {brief: 'geo-spatial.org, CC BY-SA', source: 'geo-spatial.org (eHarta), CC BY-SA'}
 };
 const ROMANIA = [[43.6, 20.2], [48.3, 29.8]], map = L.map('map', {zoomControl: false, doubleClickZoom: false, maxZoom: 20, zoomSnap: .25, attributionControl: false, maxBoundsViscosity: 1}).fitBounds(ROMANIA, {paddingBottomRight: [aside(), 0]});
@@ -433,7 +481,7 @@ const frames = L.layerGroup().addTo(map), marks = L.layerGroup().addTo(map), rin
 // the whole map is the relief of the country, with the names of its towns and villages (see country.js); streets only where a terrain model of the user's own lies abroad
 const known = (async () => GIVEN.zones || (ALONE ? null : (await fetch('resolution.geojson')).json()))().then(d => { if (d) { country.know(d); zones.addData(d); tint(); } }).catch(e => console.error(e));
 const corners = ([w, s, e, n]) => [[w, s], [e, s], [e, n], [w, n]].map(p => L.CRS.EPSG3857.unproject(L.point(p))), full = s => s.km && s.whole && !s.about.missing.length;
-const land = credited(country.relief({ready: known, hidden: box => [...scans.values()].some(s => full(s) && corners(box).every(q => within(s.outline, q))), pane: 'relief', zIndex: 0}), () => TEXT.base, TILES.relief.brief).addTo(map);
+const land = credited(country.relief({ready: known, hidden: box => [...scans.values()].some(s => !bare(s) && full(s) && corners(box).every(q => within(s.outline, q))), pane: 'relief', zIndex: 0}), () => TEXT.base, TILES.relief.brief).addTo(map);
 known.then(async () => GIVEN.names || (ALONE ? null : (await fetch('names.json')).json())).then(d => d && country.names(map, d, 'names')).catch(e => console.error(e));
 const military = age => credited(country.military(age, {ready: known, pane: 'over'}), () => `${TEXT.maps[age]}: ${TILES.old.source}`, TILES.old.brief);
 const over = {satellite: web(TILES.satellite), ...Object.fromEntries(Object.keys(TEXT.maps).map(k => [k, military(k)]))};
@@ -466,12 +514,14 @@ new ResizeObserver(() => { map.invalidateSize({animate: false}); if (inView) inV
 let guided = false;           // the map is moved by the page, not by the person
 map.on('dragstart zoomstart', e => { if (!guided) { inView = null; if (e.type === 'zoomstart') closer = 0; } });
 const scans = new Map();      // those on the map, by id
-let view = 'relief', age = 'plans', drape = 'relief', closer = 0, stage = null, scan = null, current = null, rows = new Map(), pins = new Map(), shown = new Set(['strong', 'medium']), sorts = new Set(KINDS), earlier = [];
-// beside an open place the map shows the relief, and only its ground in 3D wears another picture
+let view = 'relief', age = 'plans', drape = 'relief', vivid = true, closer = 0, stage = null, scan = null, current = null, rows = new Map(), pins = new Map(), shown = new Set(['strong', 'medium']), sorts = new Set(KINDS), earlier = [];
+// beside an open place the map shows the relief, and only its ground in 3D wears another picture: the switch is behind its title, and above it when it is large
+const faces = el('div', {class: 'tab', role: 'radiogroup'});
 function dress() {
   Object.entries(over).forEach(([k, l]) => k === (view === 'old' ? age : view) && room !== 'place' ? l.addTo(map) : l.remove());
   $('ages').hidden = view !== 'old' || room === 'place'; [...$('ages').children].forEach(b => b.setAttribute('aria-checked', b.dataset.age === age));
-  [...$('views').children].forEach(b => { b.hidden = room === 'place' && b.dataset.name === 'old'; b.setAttribute('aria-checked', b.dataset.name === (room === 'place' ? drape : view)); });       // on the ground in 3D the military map cannot be read
+  flank.hidden = room !== 'place'; [...flank.children].forEach((t, i) => { t.hidden = drape !== ['satellite', 'relief'][i]; }); maps.refresh(); hued();
+  [...$('views').children, ...faces.children].forEach(b => { b.hidden = room === 'place' && b.dataset.name === 'old'; b.setAttribute('aria-checked', b.dataset.name === (room === 'place' ? drape : view)); });       // on the ground in 3D the military map cannot be read
   part(); tint();
 }
 const NEAREST = {plans: 16, soviet: 15, austrian: 14};       // from closer an old map cannot be read
@@ -484,7 +534,8 @@ function wear(name, which = age) {
 }
 label(() => {
   $('ages').replaceChildren(...Object.entries(TEXT.ages).map(([k, [name, more]]) => button(() => wear('old', k), {role: 'radio', 'data-age': k}, name, el('span', {}, more))));
-  $('views').replaceChildren(...['relief', ...ALONE ? [] : ['satellite'], 'old'].map(k => button(() => wear(k), {role: 'radio', 'data-name': k}, TEXT.views[k])));
+  const some = names => names.map(k => button(() => wear(k), {role: 'radio', 'data-name': k}, TEXT.views[k]));
+  $('views').replaceChildren(...some(['relief', ...ALONE ? [] : ['satellite'], 'old'])); faces.replaceChildren(...some(['relief', 'satellite']));
 });
 // the whole country, below the switches, and on a phone above the key or, held flat, beside it
 function whole_country() {
@@ -599,7 +650,7 @@ const crisp = new (L.GridLayer.extend({
     const s = all.find(s => { const [e, n] = s.fromMap(...point); return boxes.some(b => e > b[0] - 160 && e < b[2] + 160 && n > b[1] - 160 && n < b[3] + 160); });
     (async () => {
       const g = s && await cut(s, ...s.fromMap(...point), 214, true), light = g && await detail.lit(x, y);
-      if (light) tile.getContext('2d').putImageData(detail.paint(g, light, x, y, (e, n) => boxes.some(b => { const E = g.middle[0] + e, N = g.middle[1] + n; return E > b[0] && E < b[2] && N > b[1] && N < b[3]; })), 0, 0);
+      if (light) tile.getContext('2d').putImageData(detail.paint(g, light, x, y, (e, n) => boxes.some(b => { const E = g.middle[0] + e, N = g.middle[1] + n; return E > b[0] && E < b[2] && N > b[1] && N < b[3]; }), vivid), 0, 0);
     })().then(() => done(null, tile), e => { console.error(e); done(e, tile); });
     return tile;
   }
@@ -620,16 +671,16 @@ function trimmed(outline, bounds) {
 const surveys = s => s.about.surveys.map(a => fill(TEXT.heights, {a: TEXT.surveys[a] || a})), origin = s => fill(TEXT.terrain, {name: s.own ? s.name : [...surveys(s), TEXT.pictured].join('; ')});         // where its heights come from
 // What is new of a scan is added to what the map has of it already.
 function put(d) {
-  const s = scans.get(d.id) || {parts: [], ground: L.layerGroup().addTo(map)}, [e, n, x, y] = d.projection.middle, lidar = d.ground.lidar;
+  const s = scans.get(d.id) || {parts: [], ground: L.layerGroup()}, [e, n, x, y] = d.projection.middle, lidar = d.ground.lidar;
   const parts = d.parts.map(p => ({...p, url: URL.createObjectURL(new Blob([bytes(p.relief)], {type: 'image/webp'})), relief: null}));
-  parts.forEach(p => { const o = L.imageOverlay(p.url, p.bounds, {pane: 'relief', alt: ''}); o.getAttribution = () => d.own ? origin(d).replace(/[<&]/g, c => `&#${c.charCodeAt()};`) : d.ground.surveys.some(a => a.includes('Mapterhorn')) ? sources(TEXT.through, 'Mapterhorn') : ''; o.addTo(s.ground); if (!d.own) o.getElement().style.clipPath = trimmed(d.outline, p.bounds); p.photo = new Promise(yes => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => yes(null); i.src = p.url; }); });
+  parts.forEach(p => { const o = L.imageOverlay(p.url, p.bounds, {pane: 'relief', alt: ''}); o.getAttribution = () => d.own ? origin(d).replace(/[<&]/g, c => `&#${c.charCodeAt()};`) : d.ground.surveys.some(a => a.includes('Mapterhorn')) ? sources(TEXT.through, 'Mapterhorn') : ''; if (!d.own) o.on('add', () => { o.getElement().style.clipPath = trimmed(d.outline, p.bounds); }); o.addTo(s.ground); p.photo = new Promise(yes => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => yes(null); i.src = p.url; }); });
   Object.assign(s, d, {ground: s.ground, about: d.ground, parts: [...s.parts, ...parts], toMap: across(d.projection.there, e, n, x, y), fromMap: across(d.projection.back, x, y, e, n)});
-  scans.set(d.id, s);
+  scans.set(d.id, s); if (!bare(s)) s.ground.addTo(map);
   if (!NOTEBOOK && !ALONE && !earlier.some(k => k.id === d.id)) earlier.unshift(d);
-  frame(); registered(); part(); approach();
+  frame(); registered(); part(); approach(); hued();
   return s;
 }
-const borders = new Map(), lift = s => { s.ground.remove(); s.parts.forEach(p => URL.revokeObjectURL(p.url)); scans.delete(s.id); approach(); land.redraw(); };
+const borders = new Map(), lift = s => { s.ground.remove(); s.parts.forEach(p => URL.revokeObjectURL(p.url)); scans.delete(s.id); approach(); land.redraw(); hued(); };
 const fetched = async id => { const old = scans.get(id), d = await call('result', {id, have: old ? old.parts.map(p => p.name) : []}); if (d.error) throw new Error(d.error); return put(d); };
 // the borders of what was scanned, also earlier, and the squares without terrain data
 function frame() {
@@ -638,6 +689,18 @@ function frame() {
   scans.forEach(s => s.about.missing.forEach(m => L.polygon(m.outline, {interactive: false, stroke: false, fillColor: m.state === 'failed' ? '#a3123a' : '#56626a', fillOpacity: .28}).addTo(frames)));
 }
 const within = (rings, {lat, lng}) => rings.reduce((t, r) => { for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][0] > lat !== r[j][0] > lat && lng < r[i][1] + (lat - r[i][0]) * (r[j][1] - r[i][1]) / (r[j][0] - r[i][0])) t = !t; return t; }, false);
+
+// The local relief, in which a scan colours its ground, can be taken off the relief of the country, on the map as well as in 3D: by a switch above the map, one behind the title of the relief beside a place, and one beside the ground when it is large. Outside Romania only a street map lies underneath, and it stays.
+const bare = s => !vivid && s.romania, hues = [], hue = attrs => { const b = button(() => { vivid = !vivid; scans.forEach(s => bare(s) ? s.ground.remove() : s.ground.addTo(map)); if (!vivid) land.uncover(); approach(); hued(); if (stage && drape === 'relief') stage.wear('relief'); }, {class: 'hues', ...attrs}, el('i'), ''); hues.push(b); return b; };
+function hued() {
+  TILES.relief.plain = !!scan && bare(scan);
+  hues.forEach(b => {
+    const tab = b.closest('.tab');
+    b.setAttribute('aria-pressed', vivid); (tab || b).classList.toggle('none', !(scan ? [scan] : [...scans.values()]).some(s => s.romania));
+    if (tab) called(b, TEXT.hues); else { b.title = TEXT.huesFull; b.lastChild.textContent = TEXT.hues; }
+  });
+}
+$('ran').after(hue({id: 'hues'})); label(hued);
 
 // ── registered sites ──
 const sites = L.layerGroup(), opened = ({popup}) => popup._closeButton.setAttribute('aria-label', TEXT.back); map.on('popupopen', opened);
@@ -682,23 +745,67 @@ function closeBy() {
 }
 map.on('zoomend', closeBy);
 
+// Behind the title of a view, a plus that draws out what else it can show. `all`: what there is, in its order; `at`: the one chosen; `words`: the short and the whole name of one; `rest`: what stays beside the plus when it is closed;
+// `worn`: whether the view shows the chosen one by now; `end`: what follows the last. `open.wide` is shared by those that open together, and `told` hears of it.
+function drawer({name, open, all, at, pick, words, rest, worn = () => true, end = () => '', told}) {
+  const known = new Map(), row = el('span', {role: 'radiogroup', on: {keydown: e => {
+    const by = {ArrowLeft: -1, ArrowRight: 1}[e.key], next = by && all()[all().indexOf(at()) + by];
+    if (by) e.preventDefault();                               // or the next place would be opened
+    if (next) { pick(next); known.get(next).focus(); }
+  }}}), more = button(() => { open.wide = !open.wide; told(); }, {class: 'more'}), box = el('div', {class: 'tab'}, row, more);
+  function refresh() {
+    const here = all(), on = at(), {wide} = open;
+    known.forEach((b, k) => { if (!here.includes(k)) { b.remove(); known.delete(k); } });
+    here.forEach((k, i) => {                                  // one that comes later takes its place among the others, which stay where they are
+      if (!known.has(k)) known.set(k, button(e => { pick(k); e.currentTarget.focus(); }, {role: 'radio'}));      // Safari does not focus it by itself, and the arrows would leave the place
+      const b = known.get(k), [short, whole] = words(k); if (row.children[i] !== b) row.insertBefore(b, row.children[i] || null);
+      b.textContent = short; called(b, whole).setAttribute('aria-checked', k === on); b.classList.toggle('late', k === on && !worn(k));
+    });
+    row.hidden = !wide; row.dataset.end = end(); box.classList.toggle('wide', wide);
+    more.replaceChildren(...!wide && on && rest(on) || [], svg(wide ? '<path d="M5 12h14"/>' : '<path d="M12 5v14M5 12h14"/>', 15)); more.classList.toggle('late', !wide && !!on && !worn(on));
+    called(more, wide ? TEXT.back : name()).setAttribute('aria-expanded', wide);
+  }
+  refresh(); return {box, refresh};
+}
+
 // ── beside an open place: the military map and the satellite picture, which move with the relief ──
-const twins = [], caption = name => { const e = el('div', {class: 'caption'}); label(() => { e.textContent = TEXT.views[name]; }); return e; }, solid = el('div', {id: 'solid', class: 'view'}, caption('solid'));
+const twins = [], caption = (name, tab) => { const e = el('span'); label(() => { e.textContent = TEXT.views[name]; }); return el('div', {class: 'caption'}, e, tab); }, solid = el('div', {id: 'solid', class: 'view'}, caption('solid', !ALONE && faces));
 // `by`: how much closer than the relief it is; the military map is read from farther away
 function twin(name, by) {
-  const pane = el('div', {class: 'chart close'}), lost = el('div', {class: 'lost', role: 'status', hidden: ''}), box = el('div', {class: 'view'}, pane, caption(name), lost); $('left').append(box); label(() => { lost.textContent = TEXT.noMap; });
+  const t = {name, layers: [], wears: null, day: null, worn: null};
+  const pane = el('div', {class: 'chart close'}), lost = el('div', {class: 'lost', role: 'status', hidden: ''}), box = el('div', {class: 'view'}, pane, caption(name, name === 'satellite' ? years.tab(day => t.worn === day) : maps.box), lost); $('left').append(box); label(() => { lost.textContent = TEXT.noMap; });
   const m = L.map(pane, {zoomControl: false, attributionControl: false, doubleClickZoom: false, keyboard: false, maxZoom: 20 + by, zoomSnap: .25}).setView(map.getCenter(), map.getZoom() + by);
   m.createPane('over').style.zIndex = 250; signed(m);
   m.on('click', clicked).on('zoomend', closeBy); new ResizeObserver(() => { m.invalidateSize({animate: false}); joined(map, 0); }).observe(pane);
-  twins.push({name, m, by, box, lost, marks: L.layerGroup().addTo(m), pins: new Map()}); linked(m, by);
+  Object.assign(t, {m, by, box, lost, marks: L.layerGroup().addTo(m), pins: new Map()}); twins.push(t); linked(m, by);
 }
-// the old map is the one chosen for the whole country
+// It gets another picture, which takes the place of those before as soon as all of it is there; the first `under` of them stay. If nothing of it came, that is said.
+const NOTHING = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><path fill="#d9dbd9" d="M0 0h1v1H0z"/></svg>');
+function dressed(t, layer, under = 0, then = () => {}) {
+  const last = () => t.layers[t.layers.length - 1] === layer; let came = false;
+  t.layers.push(layer); layer.options.errorTileUrl = NOTHING;
+  layer.on('tileload', e => { if (e.tile.src === NOTHING) return; came = true; if (last()) t.lost.hidden = true; })
+    .once('load', () => { if (!last()) return; t.layers.splice(under, t.layers.length - 1 - under).forEach(l => l.remove()); t.lost.hidden = came; then(); }).addTo(t.m);
+}
+// the old map is the one chosen for the whole country, and can be changed here too
+const maps = drawer({name: () => TEXT.otherMaps, open: {wide: false}, all: () => Object.keys(TEXT.ages), at: () => age, pick: k => { age = k; dress(); twins.forEach(covered); }, words: k => [TEXT.ages[k][0], TEXT.ages[k].join('')], rest: k => k !== 'plans' && [el('i', {}, TEXT.ages[k][0])], told: () => maps.refresh()});
+label(maps.refresh);
 function covered(t) {
   const k = t.name === 'old' ? age : t.name;
   if (t.wears === k) return;
-  if (t.layer) t.layer.remove();
-  t.wears = k; t.layer = missed(k === 'satellite' ? web(TILES.satellite) : military(k), t.lost).addTo(t.m);
+  t.wears = k; dressed(t, k === 'satellite' ? web(TILES.satellite) : military(k));
 }
+// the satellite wears the picture of the chosen day, over that of today, and so does the ground in 3D
+const years = satelliteYears({TEXT, el, drawer, tiles: TILES.satellite, told: dated}), spot = p => L.CRS.EPSG3857.project(L.latLng(p.lat, p.lon)), shot = () => drape === 'satellite' && years.at && stage.shows(years.at.address) ? years.at : null;
+function dated() {
+  const t = twins.find(t => t.name === 'satellite'), {at} = years;
+  if (at && stage && drape === 'satellite') stage.wear('satellite', true);
+  if (!t || t.day === at || at && app.classList.contains('large')) return;
+  t.day = at; t.worn = null;
+  if (at) dressed(t, web({...TILES.satellite, address: at.address, deepest: at.z}), 1, () => { t.worn = at; years.refresh(); }); else { t.layers.splice(1).forEach(l => l.remove()); t.lost.hidden = true; }
+}
+// beside the switch of the large 3D, what is behind the titles of the small views
+const flank = el('div', {class: 'beside'}, years.tab(day => !!stage && stage.shows(day.address)), el('div', {class: 'tab'}, hue())); $('views').after(flank); label(years.refresh);
 let joining = false;
 function joined(from, by, at = from.getCenter(), zoom = from.getZoom(), how = {animate: false}) {
   if (joining || room !== 'place' || !from.getSize().x) return;          // a hidden one leads nobody
@@ -737,7 +844,7 @@ function linked(m, by) {
   m.getContainer().addEventListener('pointerdown', press, true); pinched(m);
 }
 function abreast() {
-  if (!solid.isConnected) { twin('old', -1.5); if (!ALONE) twin('satellite', 0); $('left').append(caption('relief'), solid); }
+  if (!solid.isConnected) { twin('old', -1.5); if (!ALONE) twin('satellite', 0); $('left').append(caption('relief', el('div', {class: 'tab'}, hue())), solid); hued(); }
   twins.forEach(covered);
   twins.forEach(t => { t.box.hidden = t.name === 'old' && !scan.romania; }); $('left').dataset.views = 2 + twins.filter(t => !t.box.hidden).length;
 }
@@ -841,12 +948,13 @@ function open(p) {
   // mounds are all shown at one scale, so that they can be compared; a wider place from twice as far, or four times
   const wide = p.radius / 30, farther = wide < .5 ? -1 : Math.max(0, Math.ceil(Math.log2(wide / 1.3))), m = 110 / 111320, c = Math.cos(p.lat * Math.PI / 180);
   map.invalidateSize({animate: false}); map.setView([p.lat, p.lon], map.getBoundsZoom([[p.lat - m, p.lon - m / c], [p.lat + m, p.lon + m / c]]) - farther, {animate: false}); joined(map, 0);
+  years.close(spot(p));
   stand(s, p);
 }
 function shut() {
   const p = current, [at, zoom, back] = overview;
   if (stage) stage.leave();
-  current = null; point(); enter(running ? 'scan' : 'result'); running ? pin() : list();
+  years.close(); current = null; point(); enter(running ? 'scan' : 'result'); running ? pin() : list();
   guided = true; map.invalidateSize({animate: false}); map.setView(at, zoom, {animate: false}); guided = false;
   inView = back; led = false;
   if (rows.has(p) && rows.get(p).isConnected) rows.get(p).scrollIntoView({block: 'nearest', inline: 'start'});
@@ -855,11 +963,13 @@ const slug = s => (s.name || 'scan').normalize('NFD').replace(/[\u0300-\u036f]/g
 const flat = el('div', {class: 'lost'}); label(() => { flat.textContent = TEXT.flat; });
 async function stand(s, p) {
   const ground = await cut(s, p.e, p.n, Math.max(90, Math.min(340, 2.6 * p.radius)));
-  if (p !== current || !ground) return;
+  if (p !== current) return;
+  if (!ALONE) years.open(spot(p));
+  if (!ground) return;
   try {
-    if (!stage) { solid.replaceChildren(solid.firstChild); stage = groundView({TEXT, fill, num, el, still: calm, tiles: TILES, seen: {
-      stand: $('left'), large: yes => app.classList.toggle('large', yes), caption: p => [[p.level ? `${p.id}. ${TEXT.shapes[p.shape]}, ${size(p)}` : TEXT.point, [p.commune, p.county].filter(Boolean).join(', ')].filter(Boolean).join(', '), [`WGS 84 ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`, scan.system && `${scan.system} ${p.x} E, ${p.y} N`].filter(Boolean).join('; ')],
-      keep: (picture, p) => give(picture, `${slug(scan)}_${p.id || TEXT.point.toLowerCase()}.png`), gone() { stage = null; if (current) stand(scan, current); }}}); stage.wear(drape); }
+    if (!stage) { solid.replaceChildren(solid.firstChild); stage = groundView({TEXT, fill, num, el, still: calm, tiles: {...TILES, satellite: {...TILES.satellite, get address() { return (years.at || TILES.satellite).address; }, get deepest() { return years.at ? years.at.z : TILES.satellite.deepest; }}}, seen: {
+      stand: $('left'), laid: () => years.refresh(), large: yes => { app.classList.toggle('large', yes); dated(); }, caption: p => [[p.level ? `${p.id}. ${TEXT.shapes[p.shape]}, ${size(p)}` : TEXT.point, [p.commune, p.county].filter(Boolean).join(', ')].filter(Boolean).join(', '), [`WGS 84 ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`, scan.system && `${scan.system} ${p.x} E, ${p.y} N`, shot() && fill(TEXT.taken, {d: years.written(shot())})].filter(Boolean).join('; ')],
+      keep: (picture, p) => give(picture, `${slug(scan)}_${p.id || TEXT.point.toLowerCase()}${shot() ? '_' + shot().on : ''}.png`), gone() { stage = null; if (current) stand(scan, current); }}}); stage.wear(drape); }
     stage.show(p, ground, solid, profile);
   } catch (e) { console.error(e); solid.replaceChildren(solid.firstChild, flat); return; }
   if (!measured(s) || ground.cell > 1) return;
@@ -997,7 +1107,7 @@ function choose(more = null) {
   say(() => [el('div', {class: 'headline'}, el('div', {}, el('h1', {}, a.name || TEXT.here), el('p', {class: 'about'}, [extent(a), a.lidar && a.lidar.length && models(a.lidar), minutes && lasting(minutes)].filter(Boolean).join(', '))), close()),
     more && more(), broken ? alarm(fill(TEXT.broken, {e: broken})) : ready ? null : el('div', {}, el('p', {}, TEXT.loading), bar(loaded)), NOTEBOOK && GIVEN.slow && minutes > 3 ? el('p', {}, TEXT.slow) : null, el('div', {class: 'go'}, el('div', {class: 'what'}, choice, mine ? null : sizes), go())]);
 }
-function away() { if (stage && current) stage.leave(); scan = current = coming = null; remember(null); titled(); if (scans.size) pin(); }
+function away() { if (stage && current) stage.leave(); years.close(); scan = current = coming = null; remember(null); titled(); if (scans.size) pin(); }
 // `near`: a square that nearly meets one scanned before is moved to meet it
 async function pick(at, label = '', near = false) {
   const own = ++turns;
