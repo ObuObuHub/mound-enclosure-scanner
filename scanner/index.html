@@ -453,7 +453,7 @@ const register = address => new Promise((yes, no) => {
 const aside = () => parseFloat(getComputedStyle(app).getPropertyValue('--aside'));              // how much of the map the panel covers, on its right
 const WORLD = 20037508.342789244, span = z => 2 * WORLD / 2 ** z;
 const TILES = {
-  relief: {credit: '', brief: '© ANCPI, RO-LiDAR, OpenStreetMap'},
+  relief: {credit: '', brief: '© ANCPI, RO-LiDAR, Mapterhorn, OpenStreetMap'},
   satellite: {brief: 'Powered by Esri', credit: 'Powered by Esri. Imagery: Esri, Vantor, Earthstar Geographics, and the GIS User Community', earlier: 'CNES/Airbus DS, USDA FSA, USGS, Aerogrid, IGN, IGP', linked: 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> (<a href="https://www.esri.com/content/dam/esrisites/en-us/media/legal/platform/platform-legal.pdf" target="_blank" rel="noopener">terms</a>) | Imagery: Esri, Vantor, Earthstar Geographics, and the GIS User Community', deepest: 18, side: 256, archive: 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery', list: 'https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json', address: (z, x, y) => `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=AAPTa3HCCfez1P9HX3X8PmYoFFA..9AvSjnD897b-A8wNa36fgbOF27uH_BwZ9ssvKvZgGxy7eZGXpEwby1D3vT4IN4S157ijZaC_7or1VPgSBN5zQ9yIDKXF-9O7_JLR2hkGB7CwuF56MYFuHVLK9SBSujotxRYPjvUUd26C1glXQV0zJuCrNKzutwOs39WJnJ6Hj_5QmgkLKQsGmR90t10NUIDQiHh_JXE0eBuk5pMcbcJBwtbCjzHwgovsiJK8V20ogJQIx7anmdYWWQY.AT1_w5FQCIZX`},
   old: {brief: 'geo-spatial.org, CC BY-SA', source: 'geo-spatial.org (eHarta), CC BY-SA'}
 };
@@ -673,7 +673,7 @@ const surveys = s => s.about.surveys.map(a => fill(TEXT.heights, {a: TEXT.survey
 function put(d) {
   const s = scans.get(d.id) || {parts: [], ground: L.layerGroup()}, [e, n, x, y] = d.projection.middle, lidar = d.ground.lidar;
   const parts = d.parts.map(p => ({...p, url: URL.createObjectURL(new Blob([bytes(p.relief)], {type: 'image/webp'})), relief: null}));
-  parts.forEach(p => { const o = L.imageOverlay(p.url, p.bounds, {pane: 'relief', alt: ''}); o.getAttribution = () => d.own ? origin(d).replace(/[<&]/g, c => `&#${c.charCodeAt()};`) : d.ground.surveys.some(a => a.includes('Mapterhorn')) ? sources(TEXT.through, 'Mapterhorn') : ''; if (!d.own) o.on('add', () => { o.getElement().style.clipPath = trimmed(d.outline, p.bounds); }); o.addTo(s.ground); p.photo = new Promise(yes => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => yes(null); i.src = p.url; }); });
+  parts.forEach(p => { const o = L.imageOverlay(p.url, p.bounds, {pane: 'relief', alt: ''}); o.getAttribution = () => d.own ? origin(d).replace(/[<&]/g, c => `&#${c.charCodeAt()};`) : ''; if (!d.own) o.on('add', () => { o.getElement().style.clipPath = trimmed(d.outline, p.bounds); }); o.addTo(s.ground); p.photo = new Promise(yes => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => yes(null); i.src = p.url; }); });
   Object.assign(s, d, {ground: s.ground, about: d.ground, parts: [...s.parts, ...parts], toMap: across(d.projection.there, e, n, x, y), fromMap: across(d.projection.back, x, y, e, n)});
   scans.set(d.id, s); if (!bare(s)) s.ground.addTo(map);
   if (!NOTEBOOK && !ALONE && !earlier.some(k => k.id === d.id)) earlier.unshift(d);

@@ -82,6 +82,54 @@ def flown(row, col):
     return any(a <= col <= b for a, b in west().get(str(row), ()))
 
 
+def settled(z, west, north):
+    """Heights in cells of 2 m, those of LAKI II each brought back to where it was measured: for pictures, without the lines of that survey.
+
+    On their way from the survey's grid (1 m, UTM zone 34) to that of Stereo 70 the heights went to the nearest point. They stand up to half a
+    metre from their place, and where the nearest point changes, every 20 m, all slopes show a line. Both grids are known; how strong the
+    lines are and where they begin differs between parts of the survey and is read from the ground, about every km (as in detail.js)."""
+    from . import pictures
+    (h, w), k, side = z.shape, 33, 2 * EDGE / 2 ** 15
+    e, n = np.meshgrid(np.linspace(west, west + w * CELL, k), np.linspace(north, north - h * CELL, k))
+    if not any(flown(int((EDGE - y) // side), int((x + EDGE) // side)) for x, y in zip(*(a.flat for a in pictures.to_mercator.transform(e, n)))):
+        return z
+    from pyproj import Transformer
+    near, out = lambda a: pictures._flat(a, 3), z.copy()
+    slopes = lambda a: [(a[1:-1, 2:] - a[1:-1, :-2]) / 2 / CELL, (a[:-2, 1:-1] - a[2:, 1:-1]) / 2 / CELL]
+    stands = z - near(z)
+    stands, smooth = stands - near(stands), near(z)
+    parts = [np.array_split(np.arange(size), max(1, round(size / 500))) for size in (h, w)]
+    shape, seen = _line()
+    further = [a - b for a, b in zip(Transformer.from_crs(pictures.STEREO70, 32634, always_xy=True).transform(e, n), (e, n))]
+    for off, broad, fine in zip(further, slopes(np.pad(near(smooth), 1, mode="edge")), slopes(np.pad(smooth, 1, mode="edge"))):
+        at = np.asarray(Image.fromarray((off - off[0, 0]).astype(np.float32)).transform(
+            (w, h), Image.AFFINE, ((k - 1) / w, 0, 0.5, 0, (k - 1) / h, 0.5), Image.BILINEAR)) + off[0, 0] % 1
+        for r in parts[0]:
+            for c in parts[1]:
+                here = slice(r[0], r[-1] + 1), slice(c[0], c[-1] + 1)
+                s, b, a = stands[here], broad[here], at[here] % 1
+                ok = np.abs(s) < 0.5
+                place = (a[ok] * 50).astype(int) % 50
+                like = seen @ np.bincount(place, (s * b)[ok], 50)
+                strong = np.maximum(like, 0) / np.maximum(seen ** 2 @ np.bincount(place, (b * b)[ok], 50), 1e-9)
+                begins = int((like * strong).argmax())
+                out[here] -= min(1, strong[begins]) * shape[((a - begins / 50) % 1 * 200).astype(int) % 200] * fine[here]
+    return out
+
+
+@functools.lru_cache(1)
+def _line():
+    """By how much heights in cells of 2 m stand beside their place along the 20 m between two lines, in 200 steps (m), and what stands out of
+    the ground around because of it, in 50 steps, for each of 50 places where the 20 m may begin."""
+    def wide(a, cells):
+        r = 10 * cells
+        return np.convolve(np.r_[a[-r:], a, a[:r]], np.ones(2 * r + 1) / (2 * r + 1), "valid")
+    shape = wide(wide(0.5 - (np.arange(200) + 0.5) / 200, 1), 1)
+    seen = shape - wide(shape, 3)
+    seen = (seen - wide(seen, 3))[2::4]
+    return shape, np.array([np.roll(seen, k) for k in range(50)])
+
+
 def zone(lat, lon):
     """Resolution of the terrain model at a point; None outside Romania."""
     from .record import within

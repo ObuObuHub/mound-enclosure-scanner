@@ -69,7 +69,7 @@ opens the scanner in your browser. Scans are kept in `~/lidar-scans`; terrain is
 - **Terrain:** *LAKI III* airborne LiDAR, © ANCPI, for the counties of Dolj, Gorj, Mehedinți and Caraș-Severin, from
   [`tumulus-lidar-tiles`](https://github.com/ObuObuHub/tumulus-lidar-tiles); in the browser, averaged to cells of 2 m. *LAKI II* airborne
   LiDAR, © ANCPI, for Arad, Bihor, Hunedoara and part of Alba, from [Mapterhorn](https://mapterhorn.com/attribution), under the Romanian Open
-  Government License (OGL-ROU-1.0). For the rest of Romania, and for the relief on the map,
+  Government License (OGL-ROU-1.0). For the rest of Romania, and for most of the relief on the map,
   [*RO-LiDAR GeoQuickView*](https://experience.arcgis.com/experience/a48e1284ad9f4b4cb8bb75bd96f57d49/page/webapp), A. Hegyi ([arXiv:2606.08876](https://arxiv.org/abs/2606.08876)), data
   © ANCPI, read from its web maps as needed; the broad shape of the land from [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/) (Mapzen), produced using
   Copernicus data and information funded by the European Union (EU-DEM), and SRTM, courtesy of the U.S. Geological Survey.

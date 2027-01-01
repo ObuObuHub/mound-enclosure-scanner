@@ -290,7 +290,7 @@ class Scan:
             result[HELD[kind]] = (yield from search(area, piece, some, lambda share: self._report(kind, 0.97 * share)))
             yield "rest",                                             # the networks are done with this ground
         if some and not result["relief"]:
-            image, result["relief"] = pictures.overlay(area)
+            image, result["relief"] = pictures.overlay(area, *[shaded.settled] * bool(self.tiles.pictures))
             packed, result["heights"] = pictures.heights(area)
             self._keep(self._name(piece) + ".webp", image)
             self._keep(self._name(piece) + ".z", packed)

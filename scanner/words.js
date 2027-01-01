@@ -27,8 +27,8 @@ const WORDS = {
       "szathmari": "Szathmári's map 1:57,600, 1864: M. Ilie; Soviet maps 1:50,000 and 1:100,000"
     },
     "otherMaps": "Other military maps", "hues": "Local relief", "huesFull": "Red: higher than the ground around; blue: lower", "curtain": "Compare with the relief", "ran": "RAN sites", "ranFull": "National Archaeological Record of Romania", "ruler": "Measure a distance", "metres": "{d} m", "kilometres": "{d} km",
-    "base": "Relief: RO-LiDAR GeoQuickView (A. Hegyi), data © ANCPI. Names: © OpenStreetMap contributors", "streets": "© OpenStreetMap contributors",
-    "terrain": "Terrain: {name}", "heights": "© ANCPI, {a}", "through": "LAKI II: Mapterhorn", "pictured": "RO-LiDAR GeoQuickView (A. Hegyi), data © ANCPI", "surveys": {},
+    "base": "Relief: RO-LiDAR GeoQuickView (A. Hegyi) and Mapterhorn, data © ANCPI. Names: © OpenStreetMap contributors", "streets": "© OpenStreetMap contributors",
+    "terrain": "Terrain: {name}", "heights": "© ANCPI, {a}", "pictured": "RO-LiDAR GeoQuickView (A. Hegyi), data © ANCPI", "surveys": {},
 
     "download": "Download", "terrainFile": "terrain",
     "files": {"xlsx": "Excel table", "kml": "Google Earth (KML)", "gpx": "GPS (GPX)", "geojson": "QGIS (GeoJSON)", "tif": "Terrain (GeoTIFF)", "html": "This page"},
@@ -127,8 +127,8 @@ const WORDS = {
       "szathmari": "Harta lui Szathmári 1:57.600, 1864: M. Ilie; hărțile sovietice 1:50.000 și 1:100.000"
     },
     "otherMaps": "Alte hărți militare", "hues": "Relief local", "huesFull": "Roșu: mai sus decât terenul din jur; albastru: mai jos", "curtain": "Comparație cu relieful", "ran": "Situri RAN", "ranFull": "Repertoriul Arheologic Național", "ruler": "Măsurarea distanței", "metres": "{d} m", "kilometres": "{d} km",
-    "base": "Relief: RO-LiDAR GeoQuickView (A. Hegyi), date © ANCPI. Toponime: © contribuitorii OpenStreetMap", "streets": "© contribuitorii OpenStreetMap",
-    "terrain": "Teren: {name}", "heights": "© ANCPI, {a}", "through": "LAKI II: Mapterhorn", "pictured": "RO-LiDAR GeoQuickView (A. Hegyi), date © ANCPI", "surveys": {"LAKI II, from Mapterhorn": "LAKI II, prin Mapterhorn"},
+    "base": "Relief: RO-LiDAR GeoQuickView (A. Hegyi) și Mapterhorn, date © ANCPI. Toponime: © contribuitorii OpenStreetMap", "streets": "© contribuitorii OpenStreetMap",
+    "terrain": "Teren: {name}", "heights": "© ANCPI, {a}", "pictured": "RO-LiDAR GeoQuickView (A. Hegyi), date © ANCPI", "surveys": {"LAKI II, from Mapterhorn": "LAKI II, prin Mapterhorn"},
 
     "download": "Descărcare", "terrainFile": "teren",
     "files": {"xlsx": "Tabel Excel", "kml": "Google Earth (KML)", "gpx": "GPS (GPX)", "geojson": "QGIS (GeoJSON)", "tif": "Model de teren (GeoTIFF)", "html": "Această pagină"},

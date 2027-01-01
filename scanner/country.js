@@ -2,7 +2,7 @@
    terrain models that ANCPI has published: at each place the finest, and where it has a gap, the next one. The old military maps that
    geo-spatial.org has put together (eHarta), one over another in the same way, and the map of Wallachia of 1864. And the names of towns and villages. */
 const country = (() => {
-  const SIDE = 256, WORLD = 20037508.342789244, MOST = 6, KEPT = 80, LEVEL = 155, CLEAR = 1.8, AFAR = 10, BORDER = 12;      // MOST: pictures asked for at a time; LEVEL: the grey of level ground; CLEAR: how much stronger low forms are drawn; AFAR: below this zoom the country is seen from afar, below BORDER it ends at its border
+  const SIDE = 256, WORLD = 20037508.342789244, MOST = 6, KEPT = 80, LEVEL = 155, CLEAR = 1.8, STRONG = 56, LEAST = .0025, AFAR = 10, BORDER = 12;      // MOST: pictures asked for at a time; LEVEL: the grey of level ground; CLEAR, STRONG, LEAST: see `strength`; AFAR: below this zoom the country is seen from afar, below BORDER it ends at its border
   const ALL = [-WORLD, -WORLD, WORLD, WORLD], meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], place = ({z, x, y}) => { const s = 2 * WORLD / 2 ** z; return [x * s - WORLD, WORLD - (y + 1) * s, (x + 1) * s - WORLD, WORLD - y * s]; };
 
   // ── where each resolution is ──
@@ -23,15 +23,20 @@ const country = (() => {
   // from each server only a few at a time, first what was asked for last: that is what the map shows now
   const queue = () => { const line = []; let asked = 0; return async job => { if (asked < MOST) asked++; else await new Promise(go => line.push(go)); try { return await job(); } finally { line.length ? line.pop()() : asked--; } }; };
   const had = new Map(), lidar = queue(), old = queue();
-  // `s`: a source: {name, first, last, box, queue, address, clean, lost}, or with `drawn` in place of the last three, one that draws its squares itself
-  async function brought(s, {z, x, y}) {
-    if (s.drawn) return s.drawn({z, x, y});
+  const blank = () => { const sheet = document.createElement('canvas'), pen = sheet.getContext('2d', {willReadFrequently: true}); sheet.width = sheet.height = SIDE; return {sheet, pen}; };
+  async function read(s, {z, x, y}) {
     const r = await fetch(s.address(z, x, y), {signal: AbortSignal.timeout(30000)});
     if (!r.ok) { if (r.body) r.body.cancel(); if (r.status === 404 || r.status === 400) return null; throw new Error(`${s.name} ${r.status}`); }
-    const image = await createImageBitmap(await r.blob()), sheet = document.createElement('canvas'), pen = sheet.getContext('2d', {willReadFrequently: true});
-    sheet.width = sheet.height = SIDE; pen.drawImage(image, 0, 0); image.close();
-    const data = pen.getImageData(0, 0, SIDE, SIDE);
-    s.clean(data.data, z < AFAR); pen.putImageData(data, 0, 0);
+    const image = await createImageBitmap(await r.blob()), {sheet, pen} = blank(); pen.drawImage(image, 0, 0); image.close();
+    return {sheet, pen, data: pen.getImageData(0, 0, SIDE, SIDE)};
+  }
+  // `s`: a source: {name, first, last, box, queue, address, clean, lost}, or with `drawn` in place of the last three, one that draws its squares itself; `gain` and `flown`: see LAYERS
+  async function brought(s, {z, x, y}) {
+    if (s.drawn) return s.drawn({z, x, y});
+    const missed = e => { console.warn(s.name, e.message); return null; }, steepness = s.gain ? strength(s.gain, {z, x, y}).catch(missed) : null, own = s.flown && z > 13 ? await detail.flown(z, x, y).catch(missed) : null;
+    if (own) { const {sheet, pen} = blank(), {lean} = own, data = new ImageData(SIDE, SIDE), d = data.data, strong = await steepness; for (let k = 0; k < lean.length; k++) { d[4 * k] = d[4 * k + 1] = d[4 * k + 2] = tone(lean[k] * (strong ? strong[k] : CLEAR * s.gain)); d[4 * k + 3] = 255; } pen.putImageData(data, 0, 0); return sheet; }
+    const [it, strong] = await Promise.all([read(s, {z, x, y}), steepness]); if (!it) return null;
+    const {sheet, pen, data} = it; s.clean(data.data, z < AFAR, strong); pen.putImageData(data, 0, 0);
     if (s.lost) { pen.globalCompositeOperation = 'destination-out'; pen.fill(shape(s.lost, place({z, x, y}))); pen.globalCompositeOperation = 'source-over'; }
     return sheet;
   }
@@ -97,19 +102,51 @@ const country = (() => {
 
   // ── the relief ──
   const ANCPI = 'wCvLzGFkz06gCfBg', LAKI2 = 'Q2Kmg0bQDn3rySgn';
-  // resolution (see resolution.geojson), owner, name, first and last zoom, its own grey of level ground, west, south, east, north on the web map; the finest first
+  // resolution (see resolution.geojson), owner, name, first and last zoom, its own grey of level ground, how many greys a slope of 1 towards the lamp adds, west, south, east, north on the web map; the finest first
   const LAYERS = [
-    ['0.5', ANCPI, 'DJ', 9, 17, 146, 2534429, 5413480, 2702920, 5582776], ['0.5', ANCPI, 'MH', 9, 17, 146, 2419519, 5451858, 2635249, 5667230],
-    ['0.5', ANCPI, 'GJ_917', 9, 17, 146, 2506516, 5548137, 2658631, 5681032], ['0.5', ANCPI, 'CS_917', 9, 17, 203, 2363105, 5547032, 2536873, 5734474],
-    ['0.5', LAKI2, 'AR', 0, 18, 146, 2300693, 5757244, 2534346, 5893426], ['0.5', LAKI2, 'BH', 0, 18, 146, 2378690, 5837905, 2541349, 6042721],
-    ['0.5', LAKI2, 'HD', 0, 18, 146, 2484550, 5657254, 2627692, 5839140], ['0.5', LAKI2, 'AB', 0, 18, 146, 2522469, 5691135, 2651848, 5875678],
-    ['1+5', ANCPI, '1m', 0, 16, 162, 2256518, 5471886, 3239565, 6207361], ['2+5', ANCPI, 'Ro2m', 0, 16, 160, 2421523, 5374448, 3257899, 6073643],
-    ['3', LAKI2, 'Banat_3_5_H_tif', 0, 17, 146, 2229378, 5510365, 2566688, 5848509], ['5', ANCPI, 'Ro5m', 7, 15, 160, 2185516, 5368437, 3380288, 6133466]
-  ].map(([kind, owner, name, first, last, level, ...box]) => ({kind, name, first, last, box, queue: lidar, clean: (d, afar) => evened(d, level, afar), address: (z, x, y) => `https://tiles.arcgis.com/tiles/${owner}/arcgis/rest/services/${name}/MapServer/tile/${z}/${y}/${x}`}));
+    ['0.5', ANCPI, 'DJ', 9, 17, 146, 209, 2534429, 5413480, 2702920, 5582776], ['0.5', ANCPI, 'MH', 9, 17, 146, 209, 2419519, 5451858, 2635249, 5667230],
+    ['0.5', ANCPI, 'GJ_917', 9, 17, 146, 209, 2506516, 5548137, 2658631, 5681032], ['0.5', ANCPI, 'CS_917', 9, 17, 203, 209, 2363105, 5547032, 2536873, 5734474],
+    ['0.5', LAKI2, 'AR', 0, 18, 146, 153, 2300693, 5757244, 2534346, 5893426], ['0.5', LAKI2, 'BH', 0, 18, 146, 153, 2378690, 5837905, 2541349, 6042721],
+    ['0.5', LAKI2, 'HD', 0, 18, 146, 153, 2484550, 5657254, 2627692, 5839140], ['0.5', LAKI2, 'AB', 0, 18, 146, 153, 2522469, 5691135, 2651848, 5875678],
+    ['1+5', ANCPI, '1m', 0, 16, 162, 223, 2256518, 5471886, 3239565, 6207361], ['2+5', ANCPI, 'Ro2m', 0, 16, 160, 319, 2421523, 5374448, 3257899, 6073643],
+    ['3', LAKI2, 'Banat_3_5_H_tif', 0, 17, 146, 209, 2229378, 5510365, 2566688, 5848509], ['5', ANCPI, 'Ro5m', 7, 15, 160, 364, 2185516, 5368437, 3380288, 6133466]
+  ].map(([kind, owner, name, first, last, level, gain, ...box]) => ({kind, name, first, last, box, queue: lidar, level, gain, flown: owner === LAKI2 && kind === '0.5', clean: (d, afar, strong) => evened(d, level, gain, afar, strong), address: (z, x, y) => `https://tiles.arcgis.com/tiles/${owner}/arcgis/rest/services/${name}/MapServer/tile/${z}/${y}/${x}`}));
   const WIDE = LAYERS.filter(l => ['1m', 'Ro2m', 'Ro5m'].includes(l.name));      // together the whole country; from afar they are enough
-  // Level ground gets the same grey in all of them, and low forms are drawn stronger. The pictures darken along the edge of a gap, and those from afar are dotted with black.
-  function evened(d, level, afar) {
-    const n = SIDE * SIDE, known = new Uint8Array(n), grey = new Uint8Array(n), tone = Uint8ClampedArray.from({length: 256}, (_, v) => { const t = v - level, most = t < 0 ? LEVEL - 20 : 95; return LEVEL + most * Math.tanh(CLEAR * t / most); });
+  const tone = t => { const most = t < 0 ? LEVEL - 20 : 95; return LEVEL + most * Math.tanh(t / most); };
+  // How strong the relief is drawn: at each point of a square, the greys for a slope of 1 towards the lamp. From afar everywhere the same, CLEAR times what the picture has; from zoom 11 to 13
+  // it comes to follow how steep the land around is (`steep`), so that a low mound shows on a plain and no mountain side is burnt. STRONG: greys for a slope as steep as is usual there; LEAST: what a plain still counts as.
+  async function strength(gain, {z, x, y}) {
+    const by = Math.min(1, (z - 11) / 2); if (by <= 0) return null;
+    const at = Math.max(10, Math.min(12, z - 3)), k = 2 ** (z - at), r = Math.max(3, Math.round(24 / k)), left = Math.floor(x * SIDE / k) - 2 * r - 1, top = Math.floor(y * SIDE / k) - 2 * r - 1, n = Math.ceil(SIDE / k) + 4 * r + 3, sum = new Float32Array(n * n), some = new Float32Array(n * n), jobs = [];
+    for (let b = Math.floor(top / SIDE); b * SIDE < top + n; b++) for (let a = Math.floor(left / SIDE); a * SIDE < left + n; a++) jobs.push(steep(at, a, b).then(t => {
+      for (let i = Math.max(0, b * SIDE - top); i < Math.min(n, (b + 1) * SIDE - top); i++) for (let j = Math.max(0, a * SIDE - left); j < Math.min(n, (a + 1) * SIDE - left); j++) { const v = t[(top + i - b * SIDE) * SIDE + left + j - a * SIDE]; if (v >= 0) { sum[i * n + j] = v; some[i * n + j] = 1; } }
+    }));
+    await Promise.all(jobs);
+    const [u, v] = [sum, some].map(f => mean(mean(f, n, r), n, r)), f = u.map((t, q) => (STRONG / Math.sqrt((v[q] > 1e-6 ? t / v[q] : 0) + LEAST)) ** by * (CLEAR * gain) ** (1 - by)), out = new Float32Array(SIDE * SIDE);
+    for (let i = 0, o = 0; i < SIDE; i++) { const c = (y * SIDE + i + .5) / k - .5 - top, a = c | 0, q = c - a; for (let j = 0; j < SIDE; j++, o++) { const d = (x * SIDE + j + .5) / k - .5 - left, b = d | 0, p = d - b, m = a * n + b; out[o] = (f[m] * (1 - p) + f[m + 1] * p) * (1 - q) + (f[m + n] * (1 - p) + f[m + n + 1] * p) * q; } }
+    return out;
+  }
+  // the slopes towards the lamp, squared, on one square of the three models that have the whole country together; -1 where there are none. At these zooms a slope of 1 adds about as much in all three: BROAD.
+  const steeps = new Map(), broad = queue(), BROAD = 370;
+  function steep(z, x, y) {
+    const key = [z, x, y].join(), it = steeps.get(key) || broad(async () => {
+      const box = place({z, x, y}), here = zones && zones.filter(q => reaches(q, box)), out = new Float32Array(SIDE * SIDE).fill(-1);
+      for (const s of WIDE) {
+        if (!meet(s.box, box) || here && s.kind !== '5' && !here.some(q => q.kind === s.kind || q.kind === '0.5')) continue;
+        const got = await read(s, {z, x, y}).catch(() => read(s, {z, x, y})); if (!got) continue;
+        const d = got.data.data, has = k => d[4 * k + 3] === 255; let left = 0;
+        for (let i = 0, k = 0; i < SIDE; i++) for (let j = 0; j < SIDE; j++, k++) if (out[k] < 0) { if (!has(k) || i && !has(k - SIDE) || i < SIDE - 1 && !has(k + SIDE) || j && !has(k - 1) || j < SIDE - 1 && !has(k + 1)) left++; else out[k] = ((d[4 * k] - s.level) / BROAD) ** 2; }
+        if (!left) break;
+      }
+      return out;
+    });
+    if (!steeps.has(key)) it.catch(() => steeps.delete(key));
+    steeps.delete(key); steeps.set(key, it); if (steeps.size > 40) steeps.delete(steeps.keys().next().value);
+    return it;
+  }
+  // Level ground gets the same grey in all of them. The pictures darken along the edge of a gap, and those from afar are dotted with black.
+  function evened(d, level, gain, afar, strong) {
+    const n = SIDE * SIDE, known = new Uint8Array(n), grey = new Uint8Array(n), same = Uint8ClampedArray.from({length: 256}, (_, v) => tone(CLEAR * (v - level)));
     for (let k = 0; k < n; k++) { known[k] = d[4 * k + 3] === 255; grey[k] = d[4 * k]; }
     for (let i = 0, k = 0; i < SIDE; i++) for (let j = 0; j < SIDE; j++, k++) {
       if (!known[k] || i && !known[k - SIDE] || i < SIDE - 1 && !known[k + SIDE] || j && !known[k - 1] || j < SIDE - 1 && !known[k + 1]) { d[4 * k + 3] = 0; continue; }
@@ -119,7 +156,7 @@ const country = (() => {
         for (let a = Math.max(0, i - 1); a < Math.min(SIDE, i + 2); a++) for (let b = Math.max(0, j - 1); b < Math.min(SIDE, j + 2); b++) if (known[a * SIDE + b]) near.push(grey[a * SIDE + b]);
         const usual = near.sort((a, b) => a - b)[near.length >> 1]; if (Math.abs(v - usual) > 40) v = usual;
       }
-      d[4 * k] = d[4 * k + 1] = d[4 * k + 2] = tone[v];
+      d[4 * k] = d[4 * k + 1] = d[4 * k + 2] = strong ? tone((v - level) / gain * strong[k]) : same[v];
     }
   }
   const relief = options => layer({...options, sources: (z, here) => z < AFAR ? WIDE : here ? LAYERS.filter(l => here.some(k => k.kind === l.kind || l.kind === '5')) : LAYERS});       // the 5 m model has the whole country, the seams too

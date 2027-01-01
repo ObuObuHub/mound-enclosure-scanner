@@ -40,8 +40,9 @@ def _flat(a, k):
     return a
 
 
-def overlay(area):
+def overlay(area, settled=lambda z, west, north: z):
     """The relief of a piece as a picture that fits the map (WebP, transparent where nothing was measured), and its bounds.
+    `settled` may put heights back in their place for the picture, given the western and northern edge of them all.
 
     Web maps use another projection than the terrain, turned by about one degree here, so every pixel is looked up."""
     a, b, c, d = area.box
@@ -60,7 +61,7 @@ def overlay(area):
     z = area.z[rows, cols]
     col, row = spread(e - west + more) / CELL - 0.5, spread(north + more - n) / CELL - 0.5
     j, i = np.clip(np.floor(col).astype(int), 0, z.shape[1] - 2), np.clip(np.floor(row).astype(int), 0, z.shape[0] - 2)
-    u, v, tint = (col - j)[..., None], (row - i)[..., None], coloured(fill(z))
+    u, v, tint = (col - j)[..., None], (row - i)[..., None], coloured(settled(fill(z), west - more, north + more))
     picture = (tint[i, j] * (1 - u) + tint[i, j + 1] * u) * (1 - v) + (tint[i + 1, j] * (1 - u) + tint[i + 1, j + 1] * u) * v
     metres = lambda a: a * CELL + 1 - more
     inside = (metres(col) >= 0) & (metres(col) < east - west) & (metres(row) >= 0) & (metres(row) < north - south)
