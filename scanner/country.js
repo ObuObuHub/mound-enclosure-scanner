@@ -1,6 +1,6 @@
 /* What lies under the scans, over the whole country. The relief, as RO-LiDAR GeoQuickView (A. Hegyi, arXiv:2606.08876) shows the
-   terrain models that ANCPI has published: at each place the finest, and where it has a gap, the next one. The old military maps that
-   geo-spatial.org has put together (eHarta), one over another in the same way, and the map of Wallachia of 1864. And the names of towns and villages. */
+   terrain models that ANCPI has published: at each place the finest, and where it has a gap, the next one. The old military maps of
+   geo-spatial.org (eHarta), one over another in the same way, and the map of Wallachia of 1864. And the names of towns and villages. */
 const country = (() => {
   const SIDE = 256, WORLD = 20037508.342789244, MOST = 6, KEPT = 80, LEVEL = 155, CLEAR = 1.8, STRONG = 56, LEAST = .0025, AFAR = 10, BORDER = 12;      // MOST: pictures asked for at a time; LEVEL: the grey of level ground; CLEAR, STRONG, LEAST: see `strength`; AFAR: below this zoom the country is seen from afar, below BORDER it ends at its border
   const ALL = [-WORLD, -WORLD, WORLD, WORLD], meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], place = ({z, x, y}) => { const s = 2 * WORLD / 2 ** z; return [x * s - WORLD, WORLD - (y + 1) * s, (x + 1) * s - WORLD, WORLD - y * s]; };
@@ -165,7 +165,28 @@ const country = (() => {
   // `gap`: how wide a black patch is on them only where a sheet is missing; `lost`: where they are blank
   const sheets = (name, last, gap, lost) => ({name, first: 0, last, lost, box: ALL, queue: old, clean: (d, afar) => opened(d, afar, gap), address: (z, x, y) => `https://services.geo-spatial.org/geoserver/gwc/service/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=eharta:${name}&STYLE=&TILEMATRIXSET=EPSG:900913&TILEMATRIX=EPSG:900913:${z}&TILEROW=${y}&TILECOL=${x}&FORMAT=image/jpeg`});
   const square = (w, s, e, n) => [[w, s], [e, s], [e, n], [w, n]];
-  const plans = sheets('mozaic_planuri_tragere_20k', 16, 8);
+  // one of the large pictures in which some maps are kept; null where there is none
+  function part(url) {
+    const it = cut.get(url) || fetch(url, {signal: AbortSignal.timeout(30000)}).then(async r => { if (r.ok) return createImageBitmap(await r.blob()); if (r.body) r.body.cancel(); if (r.status === 404) return null; throw new Error(`${url} ${r.status}`); });
+    if (!cut.has(url)) it.catch(() => cut.delete(url));
+    cut.delete(url); cut.set(url, it); if (cut.size > 20) cut.delete(cut.keys().next().value);
+    return it;
+  }
+  // The Romanian plans 1:20,000: the sheets of eHarta, each cut at its frame, all of them joined. Squares of 1024 dots at zooms 14, 12, 10, 8 and 6, as fine as those of 256 two zooms closer. They lie in several places, from west
+  // to east: FROM, the column of zoom 14 where each begins. HAVE: the squares of zoom 12 that have something on them, a bit each, row by row; GRID: the first column and row, how many columns and rows.
+  const FROM = [9108, 9212, 9248, 9284, 9324, 9360, 9404, 9456], GRID = [2277, 1418, 111, 79], HAVE = atob('AAAAAAAAAAAAHwAAAAAAAAAAAAAAAIAPAAAAAAAAAAAAAAAA+B8AAAAAAAAAwAcAAAD/fwAAAAAAAAD8fwAAgP8/AAAAAAAAAP4/AADA/x8AAAAAAADA////8P//DwAAAAAAAOD//3////8HAAAAAAAA////v////wMAAAAAAPD/////////AQAAAAAA+P////////8DAAAAAAD8/////////wEAAAAAAP7/////////AAAAAAAA//////////8BAAAAAOD//////////wAAAAAA8P////////9/AAAAAAD4//////f//z8AAAAAAP//////////HwAAAACA//////////8PAAAAAMD//////////38AAAAA+P//////////PwAAAAD8//////////9/AAAAAP7//////////z8AAAAA////////////BwAAAID///////////8PAAAA8P//9////////wcAAAD4////////////AwAAAPz///////////8HAAAA/v///////////wMAAMD/////////////AQAA4P////////////8AAADw////////////fwAAAPj///////////8/AAAA/P///////////x8AAPz/////////////DwAA/v////////////8BAPD//////////////wAA+P////////////9/AAD8/////////////z8AAP7/////////////HwAA//////////////8HAAD+/////////////x8AAPj/////////gf//DwAA/P/////////A//8HAAD+////////f+D//wEAAP//////////8///AACA/////wfv///5/38AAMD/////A8D/+///PwAA4P////8B4P/9//8f+APw//9/AAD8//v//z//AeD//wMAAP7z3f///88fwP//AQD+/////////w8A//8AAP//////////B4D/fwCA3/////////8BwP+//8Hv/////////wDg/9////////////9/APD/4////////////z8A+P/x////////////HwD8//v///////////8DAP7//f///7//////fwAA/P////////////8/AAD4/////////////wMAAID///////////9/AAAAwP///////////z8AAADg////////////HwAAAAD///////////8DAAAAgP///////////wEAAADA////////////AAAAAID//////////38AAAAAAP//////////PwAAAACA////7/////8fAAAAAMD//////w/+/w8AAAAA4P////9/APj/BwAAAADw/////T8AwP8BAAAAAPj/////BwCA/wAAAAAA4Pv///8AAMB/AAAAAAAAAL//PwAAAD4AAAAAAAAAgP8fAAAAAAAAAAAAAAAA+AAAAAAAAAA=');
+  const kept = (at, X, Y) => {
+    const s = 2 ** (12 - at), n = Math.max(1, s), a = Math.floor(X * s) - GRID[0], b = Math.floor(Y * s) - GRID[1];
+    for (let j = Math.max(0, b); j < Math.min(GRID[3], b + n); j++) for (let i = Math.max(0, a); i < Math.min(GRID[2], a + n); i++) { const q = j * GRID[2] + i; if (HAVE.charCodeAt(q >> 3) >> (q & 7) & 1) return true; }
+    return false;
+  };
+  const plans = {name: '1:20,000', first: 0, last: 16, box: ALL, queue: job => job(), async drawn({z, x, y}) {
+    const at = 2 * Math.ceil(z / 2) - 2, k = 2 ** (at + 2 - z), X = x * k >> 2, Y = y * k >> 2;
+    if (!kept(at, X, Y)) return null;
+    const image = await part(`https://obuobuhub.github.io/romania-20k-tiles-${Math.max(1, FROM.filter(v => v <= X * 2 ** (14 - at)).length)}/${at}/${X}/${Y}.avif`); if (!image) return null;
+    const {sheet, pen} = blank(); pen.imageSmoothingQuality = 'high'; pen.drawImage(image, x * k % 4 * SIDE, y * k % 4 * SIDE, k * SIDE, k * SIDE, 0, 0, SIDE, SIDE);
+    return sheet;
+  }};
   const soviet = sheets('mozaic_soviet_50k', 15, 8, [[[2925000, 6133610], [3010000, 6131850], [3010000, 6170000], [2925000, 6170000]], [[2800000, 5414000], [2870000, 5413610], [2870000, 5390000], [2800000, 5390000]]]);
   const wide = sheets('mozaic_soviet100k', 14, 8, [square(2448600, 6051100, 2505100, 6107300), square(2726900, 5413500, 2783400, 5465900)]);
   const austrian = sheets('mozaic_austrian_200k', 13, 2, [square(2987370, 6023907, 3100248, 6193804)]);
@@ -175,12 +196,9 @@ const country = (() => {
   const EDGE = '40,397 81,430 111,439 117,452 114,458 105,459 81,445 62,469 40,474 56,527 67,540 92,550 91,570 98,578 116,581 159,616 184,618 172,635 149,644 135,668 132,689 149,709 194,723 217,716 230,703 284,703 323,724 386,733 458,757 465,766 525,762 536,756 544,767 640,767 664,758 685,767 686,767 698,755 712,761 724,782 739,784 748,794 767,788 827,789 846,770 895,757 896,743 914,728 926,732 941,722 953,700 951,688 978,654 1037,635 1078,637 1154,602 1170,606 1203,592 1223,590 1254,604 1277,599 1311,608 1323,587 1348,586 1355,569 1391,564 1407,549 1421,548 1445,522 1471,472 1467,444 1454,426 1450,395 1431,380 1424,365 1429,360 1445,365 1468,351 1478,330 1483,285 1472,271 1468,248 1482,235 1468,202 1479,187 1458,155 1458,139 1435,120 1401,123 1344,97 1323,102 1313,90 1298,89 1278,56 1250,51 1226,22 1206,22 1175,3 1155,1 1131,1 1101,47 1064,58 1035,14 1024,12 1013,30 1019,46 1006,67 981,68 971,78 958,78 938,107 903,102 889,127 861,119 850,104 835,100 830,108 804,113 769,151 761,132 748,128 738,104 726,100 720,86 650,82 645,77 615,77 528,85 460,110 431,102 413,126 386,123 375,130 357,111 325,110 328,130 320,142 328,157 325,164 270,171 262,182 245,181 235,188 139,189 96,199 79,213 70,239 91,257 50,296 43,340 27,358'.split(' ').map(p => p.split(',').map(v => v * 64)), drawing = {rings: [{line: EDGE, box: [0, 1].flatMap(k => EDGE.map(p => p[k])).reduce((b, v, i) => { const k = i < EDGE.length ? 0 : 1; b[k] = Math.min(b[k], v); b[k + 2] = Math.max(b[k + 2], v); return b; }, [Infinity, Infinity, 0, 0])}]}, cut = new Map();
   const dots = (x, y) => { const a = (x - 2.81e6) / 3e5, b = (y - 5.56e6) / 3e5, by = [1, b, b * b, b ** 3, a, a * b, a * b * b, a * a, a * a * b, a ** 3]; return [0, 1].map(k => by.reduce((t, v, i) => t + v * FIT[i][k], 0)); };
   function piece(level, i, j) {
-    const key = [level, i, j].join('_'), k = 2 ** (CLOSEST - level), at = [i * PART[0] * k, j * PART[1] * k];
+    const k = 2 ** (CLOSEST - level), at = [i * PART[0] * k, j * PART[1] * k];
     if (!reaches(drawing, [...at, at[0] + PART[0] * k, at[1] + PART[1] * k])) return null;
-    const it = cut.get(key) || fetch(`https://iliemihai.github.io/harta-1864/t/${level}/${i}_${j}.webp`, {signal: AbortSignal.timeout(30000)}).then(async r => { if (r.ok) return createImageBitmap(await r.blob()); if (r.body) r.body.cancel(); if (r.status === 404) return null; throw new Error(`1864 ${r.status}`); });
-    if (!cut.has(key)) it.catch(() => cut.delete(key));
-    cut.delete(key); cut.set(key, it); if (cut.size > 20) cut.delete(cut.keys().next().value);
-    return it.then(image => image && {image, at, k});
+    return part(`https://iliemihai.github.io/harta-1864/t/${level}/${i}_${j}.webp`).then(image => image && {image, at, k});
   }
   async function drawn(c) {
     const [w, s, e, n] = place(c), o = dots(w, n), p = dots(e, n), q = dots(w, s), r = dots(e, s), sheet = document.createElement('canvas'), pen = sheet.getContext('2d', {willReadFrequently: true});
