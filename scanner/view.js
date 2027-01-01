@@ -253,7 +253,7 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
   const span1 = d => d < 1000 ? fill(TEXT.metres, {d: num(d, d < 1 ? 1 : 0)}) : fill(TEXT.kilometres, {d: num(d / 1000)});
   function annotate(c, v, live = true) {
     taken = []; const names = sides(v), plain = (t, [x, y], size, ink) => { c.font = font(size); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineWidth = 3; c.strokeStyle = '#f3f5f4'; c.strokeText(t, x, y); c.fillStyle = ink; c.fillText(t, x, y); };
-    if (names.north) plain('N', names.north, 16, INK); if (zoom < 1.05 && names.side) plain(half < 500 ? metres(2 * half) : fill(TEXT.kilometres, {d: num(half / 500)}), names.side, 14, '#56626a');
+    if (names.north) plain('N', names.north, 16, INK); if (zoom < 1.05 && names.side) plain(half < 500 ? metres(2 * half) : fill(TEXT.kilometres, {d: num(half / 500, half % 500 ? 1 : 0)}), names.side, 14, '#56626a');
     signs(c, v); const now = draft && draft.kind === 'line' && draft.at.length && tip ? {kind: 'line', at: [draft.at[0], tip]} : find(chosen), ends = s => s.at.map(p => on(v, p));
     if (now && now.kind === 'line' && now.at.length === 2) {
       const [a, b] = now.at, q = at => shown(at[0] - g.e, at[1] - g.n), [p, r] = [a, b].map(k => on(v, k));

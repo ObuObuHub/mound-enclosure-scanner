@@ -8,7 +8,7 @@ import zlib
 import numpy as np
 from pyproj import CRS, Transformer
 
-from . import pictures
+from . import pictures, record
 from .tiles import CELLS, coarser
 
 GRIDS = (".tif", ".tiff", ".asc", ".img", ".vrt")
@@ -31,7 +31,7 @@ def opened(path):
 
 
 class Grid:
-    """One file: its heights and the way from Stereo 70 to its cells."""
+    """One file: its heights and the way to its cells."""
 
     def __init__(self, path, name):
         import rasterio
@@ -53,32 +53,47 @@ class Grid:
             raise TerrainError("units", file=name, unit=unit)
         if f.count != 1 or np.dtype(f.dtypes[0]).kind != "f" and f.scales[0] == 1:
             raise TerrainError("whole", file=name)
+        self.stereo70 = _stereo70(self.crs)
+
+    def lay(self, plane):
+        """The way between the cells and the plane that the terrain is scanned in, and how wide the cells are there."""
         # both Romanian definitions of Stereo 70 are the same grid, though by way of WGS 84 one of them lands 130 m away
-        steps = [] if _stereo70(self.crs) else [pictures.to_wgs, Transformer.from_crs(pictures.WGS84, self.crs, always_xy=True)]
-        self._there, self._back = steps, [Transformer.from_crs(self.crs, pictures.WGS84, always_xy=True), pictures.from_wgs] if steps else []
-        c, r = f.width / 2, f.height / 2
-        x, y = self.to70(*(f.transform * (np.array([c, c + 1, c]), np.array([r, r, r + 1]))))
+        steps = [] if self.stereo70 and plane is pictures.ROMANIA else [plane.to_wgs, Transformer.from_crs(pictures.WGS84, self.crs, always_xy=True)]
+        self._there, self._back = steps, [Transformer.from_crs(self.crs, pictures.WGS84, always_xy=True), plane.from_wgs] if steps else []
+        f, c, r = self.file, self.file.width / 2, self.file.height / 2
+        x, y = self.to_plane(*(f.transform * (np.array([c, c + 1, c]), np.array([r, r, r + 1]))))
         if not np.isfinite(x + y).all():
-            raise TerrainError("crs", file=name)
+            raise TerrainError("crs", file=self.name)
         self.cell = math.sqrt(abs((x[1] - x[0]) * (y[2] - y[0]) - (x[2] - x[0]) * (y[1] - y[0])))
         if self.cell > COARSEST:
-            raise TerrainError("coarse", file=name, cell=round(self.cell, 1))
+            raise TerrainError("coarse", file=self.name, cell=round(self.cell, 1))
 
-    def to70(self, x, y):
+    def to_plane(self, x, y):
         for step in self._back:
             x, y = step.transform(x, y)
         return np.asarray(x), np.asarray(y)
 
-    def from70(self, e, n):
+    def from_plane(self, e, n):
         for step in self._there:
             e, n = step.transform(e, n)
         return np.asarray(e), np.asarray(n)
 
-    def border(self, steps=9):
-        """Outline of the file in Stereo 70, as a closed line of points."""
+    def _edge(self, steps=9):
+        """Points along the edge of the file, in its own numbers."""
         t = np.linspace(0, 1, steps)[:-1]
         c, r = np.r_[t, t * 0 + 1, 1 - t, t * 0] * self.file.width, np.r_[t * 0, t, t * 0 + 1, 1 - t] * self.file.height
-        return np.c_[self.to70(*(self.file.transform * (c, r)))]
+        return self.file.transform * (c, r)
+
+    def border(self):
+        """Outline of the file in the plane, as a closed line of points."""
+        return np.c_[self.to_plane(*self._edge())]
+
+    def around(self):
+        """The same outline in longitude and latitude."""
+        lon, lat = Transformer.from_crs(self.crs, pictures.WGS84, always_xy=True).transform(*self._edge())
+        if not np.isfinite(lon + lat).all():
+            raise TerrainError("crs", file=self.name)
+        return lon, lat
 
     def square(self, kn, ke, cells=CELLS):
         """Heights of one square kilometre in cells of 2 m, between the four nearest of the file; None if it has none here."""
@@ -86,7 +101,7 @@ class Grid:
         from rasterio.windows import Window
         f, k = self.file, max(1, round(1000 / cells / self.cell))
         e, n = np.meshgrid(ke * 1000 + KNOTS, kn * 1000 + 1000 - KNOTS)
-        col, row = ~f.transform * self.from70(e, n)
+        col, row = ~f.transform * self.from_plane(e, n)
         c0, r0 = (max(0, int(math.floor(v.min())) - 2 * k) for v in (col, row))
         c1, r1 = (min(most, int(math.ceil(v.max())) + 2 * k) for v, most in ((col, f.width), (row, f.height)))
         if c1 - c0 < k or r1 - r0 < k:
@@ -132,9 +147,8 @@ def _stereo70(crs):
     return {"Latitude of natural origin": 46, "Longitude of natural origin": 25, "False easting": 500000, "False northing": 500000}.items() <= known.items()
 
 
-def cut(paths, folder, report=lambda share: None):
-    """Cut the files into tiles in `folder`, together with own.json: the rectangle to scan, the km2 with heights, the borders and
-    the coordinate system of the files."""
+def read(paths):
+    """The grids in the files, laid on the plane they are scanned in, and the middle of that plane (None: Stereo 70)."""
     try:
         import rasterio  # noqa: F401
     except ImportError as e:
@@ -142,6 +156,27 @@ def cut(paths, folder, report=lambda share: None):
     grids = [Grid(*found) for path in paths for found in _inside(path)]
     if not grids:
         raise TerrainError("unreadable", file=os.path.basename(paths[0]) if paths else "?")
+    middle = _middle(grids)
+    for g in grids:
+        g.lay(pictures.plane(middle))
+    return grids, middle
+
+
+def _middle(grids):
+    """The middle of what lies wholly abroad: latitude, longitude; None for what is, at least in part, in Romania."""
+    if any(g.stereo70 for g in grids):
+        return None
+    lon, lat = np.hstack([g.around() for g in grids])
+    e, n = pictures.from_wgs.transform(lon, lat)
+    if np.isfinite(e + n).all() and record.in_romania((e.min(), n.min(), e.max(), n.max())):
+        return None
+    lon = lon[0] + (lon - lon[0] + 180) % 360 - 180                     # also where the longitudes start again
+    return round(float(lat.min() + lat.max()) / 2, 4), round((float(lon.min() + lon.max()) / 2 + 180) % 360 - 180, 4)
+
+
+def cut(grids, middle, folder, report=lambda share: None):
+    """Cut what was read into tiles in `folder`, together with own.json: the rectangle to scan, the km2 with heights, the borders, the
+    coordinate system of the files and, abroad, the middle of the plane."""
     finest = min(g.cell for g in grids)
     borders, squares = [g.border() for g in grids], {}
     for g, line in zip(grids, borders):
@@ -171,7 +206,7 @@ def cut(paths, folder, report=lambda share: None):
     first, more = os.path.splitext(grids[0].name)[0], len(grids) - 1
     about = {"name": f"{first} +{more}" if more else first, "box": [2 * math.floor(w / 2), 2 * math.floor(s / 2), 2 * math.ceil(e / 2), 2 * math.ceil(n / 2)],
              "km2": round(measured, 2), "cell": round(finest, 2), "crs": grids[0].crs.to_wkt(), "system": grids[0].crs.name, "guessed": any(g.guessed for g in grids),
-             "outline": pictures.rings(borders)}
+             "outline": pictures.rings(borders, pictures.plane(middle)), **({"plane": middle} if middle else {})}
     with open(os.path.join(folder, "own.json"), "w", encoding="utf-8") as f:
         json.dump(about, f, ensure_ascii=False)
     return about
@@ -187,9 +222,14 @@ def _inside(path):
 
 
 def coordinates(about):
-    """east, north in Stereo 70 -> coordinates in the system of the files; None where that is Stereo 70 itself, or latitude and longitude."""
+    """east, north as it was scanned -> coordinates in the system of the files; None where that is Stereo 70 itself, or latitude and longitude."""
     crs = CRS.from_wkt(about["crs"])
     if crs.is_geographic or _stereo70(crs):
         return None
-    onward = Transformer.from_crs(pictures.WGS84, crs, always_xy=True)
-    return lambda e, n: onward.transform(*pictures.to_wgs.transform(e, n))
+    onward, plane = Transformer.from_crs(pictures.WGS84, crs, always_xy=True), pictures.plane(about.get("plane"))
+    return lambda e, n: onward.transform(*plane.to_wgs.transform(e, n))
+
+
+def stretched(about):
+    """Was this terrain, which lies abroad, cut in Stereo 70, as the scanner did at first? Its lengths are wrong."""
+    return not about.get("plane") and not _stereo70(CRS.from_wkt(about["crs"])) and not record.in_romania(about["box"])

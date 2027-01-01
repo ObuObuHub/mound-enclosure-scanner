@@ -65,7 +65,7 @@ def shown(s, have=()):
     places = s.places()
     parts = [{"name": name, "bounds": bounds, "relief": pictures.text(image), "heights": {**reading, "data": pictures.text(packed)}}
              for name, bounds, image, reading, packed in s.parts(have)]
-    return {**heading(s), "when": s.when, "places": places, "ground": s.ground(), "parts": parts, "projection": pictures.projection(s.box),
+    return {**heading(s), "when": s.when, "places": places, "ground": s.ground(), "parts": parts, "projection": pictures.projection(s.box, s.plane, s.theirs),
             "whole": s.state == "done", "control": s.ordinary, "files": {language: {kind: pictures.text(content) for kind, content in export.made(s, places, language).items() if kind != "csv"} for language in export.WORDS}}
 
 
@@ -73,7 +73,7 @@ def heading(s):
     """The size, the name and the borders of a scan, and what was searched for."""
     west, south, east, north = s.box
     return {"name": s.name, "kinds": s.kinds, "km": None if s.commune or s.mine else (east - west) / 1000, "km2": s.mine["km2"] if s.mine else scan.km2(s.pieces), "own": bool(s.mine),
-            "outline": s.outline(), "romania": s.romania, "system": s.system}
+            "outline": s.outline(), "romania": s.romania, "system": s.system, "plane": s.abroad}
 
 
 class App:
@@ -117,7 +117,7 @@ class App:
             if beside:
                 box = scan.beside(box, [asked["box"] for _, _, asked in self._made() if not asked["commune"] and not asked["own"]])
             id = "_".join(map(str, box))
-        return (id, box, here if km == "commune" else None, here.title if here else "") if scan.in_romania(box) else None
+        return (id, box, here if km == "commune" else None, here.title if here else "") if record.in_romania(box) else None
 
     def _lidar(self, box, commune):
         """Resolution of the terrain model in a rectangle or a commune, that of the largest part first."""
@@ -189,8 +189,9 @@ class App:
                 with open(path, "rb") as f:
                     while part := f.read(1 << 20):
                         h.update(part)
-            id = "own_" + hashlib.sha1("".join(h.hexdigest() for h in sums).encode()).hexdigest()[:12]      # the same files are the same terrain
-            about = own.cut(paths, self._terrain(id), lambda share: state.update(share=round(share, 3)))
+            grids, middle = own.read(paths)
+            id = "own_" + hashlib.sha1("".join([h.hexdigest() for h in sums] + [str(middle)] * bool(middle)).encode()).hexdigest()[:12]      # the same files are the same terrain
+            about = own.cut(grids, middle, self._terrain(id), lambda share: state.update(share=round(share, 3)))
             answer = {"id": id, "name": about["name"], "km2": about["km2"], "minutes": self._minutes(scan.pieces(about["box"])), "outline": about["outline"], "guessed": about["guessed"]}
         except own.TerrainError as e:
             answer = {"error": str(e), "problem": e.problem, "about": e.about}
@@ -289,6 +290,8 @@ class App:
     def look(self, id):
         """Progress, and how many places of each kind were found so far."""
         s = self._known(id)
+        if s.stretched:                                 # its files have to be read again
+            return {"error": "closed"}
         if s.pace != self.pace:
             self.pace = s.pace
             scan.keep(self.folder, "paces.json", self.pace)

@@ -137,7 +137,7 @@ class Stopped(Exception):
 
 class Scan:
     """One rectangle (west, south, east, north; whole even metres, Stereo 70), a commune inside it or a terrain model of the user's own
-    (`mine`: its own.json, with its id), searched for some kinds of places into a folder. `searches` are those of networks.py; `pace` is the
+    (`mine`: its own.json, with its id; abroad it has a plane of its own), searched for some kinds of places into a folder. `searches` are those of networks.py; `pace` is the
     seconds a km2 of terrain takes in each step on this computer, where that is known."""
 
     def __init__(self, box, folder, tiles, searches, kinds=tuple(KINDS), commune=None, name="", mine=None, pace=None):
@@ -146,7 +146,9 @@ class Scan:
             raise ValueError(f"not a rectangle in even metres: {self.box}")
         self.folder, self.tiles, self.searches = folder, tiles, searches
         self.pieces, self.commune, self.mine = pieces(self.box, commune), commune, mine
-        self._theirs = mine and own.coordinates(mine)                # Stereo 70 -> the system of the user's files
+        self.abroad = mine and mine.get("plane")                     # the middle of its plane, if that is not Stereo 70
+        self.plane, self.theirs = pictures.plane(self.abroad), mine and own.coordinates(mine)           # theirs: from the plane to the system of the user's files
+        self.stretched = bool(mine) and own.stretched(mine)
         self.results = {}
         self.step, self.share, self.state, self.error = "terrain", 0.0, "waiting", None
         self._stop, self._lock, self.thread = threading.Event(), threading.Lock(), None
@@ -288,7 +290,7 @@ class Scan:
             result[HELD[kind]] = (yield from search(area, piece, some, lambda share: self._report(kind, 0.97 * share)))
             yield "rest",                                             # the networks are done with this ground
         if some and not result["relief"]:
-            image, result["relief"] = pictures.overlay(area, *[shaded.settled] * bool(self.tiles.pictures))
+            image, result["relief"] = pictures.overlay(area, *[shaded.settled] * bool(self.tiles.pictures), plane=self.plane)
             packed, result["heights"] = pictures.heights(area)
             self._keep(self._name(piece) + ".webp", image)
             self._keep(self._name(piece) + ".z", packed)
@@ -373,10 +375,11 @@ class Scan:
 
     def _known(self, p, i):
         """A place with its number, its position on other maps and its commune."""
-        lon, lat = pictures.to_wgs.transform(p["e"], p["n"])
-        x, y = self._theirs(p["e"], p["n"]) if self._theirs else (p["e"], p["n"])
+        lon, lat = self.plane.to_wgs.transform(p["e"], p["n"])
+        x, y = map(round, self.theirs(p["e"], p["n"]) if self.theirs else (p["e"], p["n"]))
         where = record.commune_at(p["e"], p["n"])
-        return dict(p, id=i, here=[], lat=round(lat, 6), lon=round(lon, 6), x=round(x), y=round(y), crs=self.system or "Stereo 70", commune=where and where.name,
+        given = {"x": x, "y": y, "crs": self.system or "Stereo 70"} if self.theirs or not self.abroad else dict.fromkeys(("x", "y", "crs"))
+        return dict(p, id=i, here=[], lat=round(lat, 6), lon=round(lon, 6), **given, commune=where and where.name,
                     county=where and where.county, siruta=where and where.siruta)
 
     def ground(self):
@@ -394,7 +397,7 @@ class Scan:
             km["nodata"] += 0 if state == "failed" else (1 - share) * size
             if share < 0.02:
                 corners = max(w, e * 1000), max(s, n * 1000), min(a, e * 1000 + 1000), min(b, n * 1000 + 1000)
-                missing.append({"state": state, "outline": pictures.outline(*corners)})
+                missing.append({"state": state, "outline": pictures.outline(*corners, self.plane)})
         if self.mine:                                   # around files that are not in Stereo 70 the squares are never full
             km, missing, lidar = {**km, "nodata": 0.0}, [], {}
         return {**{k: round(v, 2) for k, v in km.items()}, "lidar": [cell for cell, v in sorted(lidar.items(), key=lambda p: -p[1]) if v >= 0.02], "surveys": sorted(surveys), "missing": missing}
@@ -441,7 +444,7 @@ class Scan:
     @property
     def system(self):
         """Name of the coordinates given besides latitude and longitude: those of the user's files, or Stereo 70."""
-        return self.mine["system"] if self._theirs else "Stereo 70" if self.romania else None
+        return self.mine["system"] if self.theirs else "Stereo 70" if self.romania else None
 
     @property
     def control(self):
@@ -456,12 +459,7 @@ class Scan:
     @functools.cached_property
     def romania(self):
         """Does any of it lie in Romania, where communes and the old map are known?"""
-        return in_romania(self.box)
-
-
-def in_romania(box):
-    w, s, e, n = box
-    return any(record.commune_at(x, y) for x in np.linspace(w, e, 5) for y in np.linspace(s, n, 5))
+        return record.in_romania(self.box)
 
 
 def keep(folder, name, content):

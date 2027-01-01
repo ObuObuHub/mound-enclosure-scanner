@@ -89,7 +89,7 @@ const WORDS = {
       },
       "score": "score",
       "rows": {"area": "Area", "borders": "Borders", "scanned": "Scanned", "date": "Date", "terrain": "Terrain", "mounds": "Search for mounds", "enclosures": "Search for enclosures"},
-      "borders": "{west} to {east} E, {south} to {north} N, Stereo 70 (EPSG:3844)", "scanned": "{a} of {b} km2", "own": "The user's own: {name}", "and": " and ",
+      "borders": "{west} to {east} E, {south} to {north} N, {system}", "scanned": "{a} of {b} km2", "own": "The user's own: {name}", "and": " and ",
       "ancpi": "ANCPI, {surveys}, 0.5 m, read in cells of 2 m", "shaded": "RO-LiDAR GeoQuickView (A. Hegyi), data ANCPI, {a}: heights worked back from shaded pictures",
       "model": "model {v}. {study}"
     },
@@ -229,7 +229,7 @@ const WORDS = {
       },
       "score": "scor",
       "rows": {"area": "Zona", "borders": "Limite", "scanned": "Suprafață scanată", "date": "Data", "terrain": "Teren", "mounds": "Căutarea tumulilor", "enclosures": "Căutarea incintelor"},
-      "borders": "{west}–{east} E, {south}–{north} N, Stereo 70 (EPSG:3844)", "scanned": "{a} din {b} km²", "own": "Model de teren propriu: {name}", "and": " și ",
+      "borders": "{west}–{east} E, {south}–{north} N, {system}", "scanned": "{a} din {b} km²", "own": "Model de teren propriu: {name}", "and": " și ",
       "ancpi": "ANCPI, {surveys}, 0,5 m, citit în celule de 2 m", "shaded": "RO-LiDAR GeoQuickView (A. Hegyi), date ANCPI, {a}: altitudini reconstituite din imagini cu relief umbrit",
       "model": "model {v}. {study}"
     },

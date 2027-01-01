@@ -49,7 +49,7 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #app:not([data-room=result]):not([data-room=place]) .ruler { display: none; }
 #app #hues { height: 42px; border: 0; border-radius: 21px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 13px; color: var(--soft); }
 #app .hues[aria-pressed=true] { color: var(--ink); }
-#app #raise { height: 42px; border: 0; border-radius: 21px; display: flex; align-items: center; gap: 7px; padding: 0 16px 0 12px; }
+#app #raise { height: 42px; border: 0; border-radius: 21px; display: flex; align-items: center; gap: 7px; padding: 0 16px 0 12px; background: #ce1126; color: #fff; font-weight: 600; }
 #app #raise[hidden] { display: none; }
 .leaflet-container .leaflet-control-attribution { font-size: 11px; }
 .leaflet-container img.leaflet-tile { width: 257px !important; height: 257px !important; mix-blend-mode: normal; }        /* tiles overlap by a pixel: no lines between them at any zoom */
@@ -798,7 +798,7 @@ function put(d) {
   const s = scans.get(d.id) || {parts: [], ground: L.layerGroup()}, [e, n, x, y] = d.projection.middle, lidar = d.ground.lidar;
   const parts = d.parts.map(p => ({...p, url: URL.createObjectURL(new Blob([bytes(p.relief)], {type: 'image/webp'})), relief: null}));
   parts.forEach(p => { const o = L.imageOverlay(p.url, p.bounds, {pane: 'relief', alt: ''}); o.getAttribution = () => d.own ? origin(d).replace(/[<&]/g, c => `&#${c.charCodeAt()};`) : ''; if (!d.own) o.on('add', () => { o.getElement().style.clipPath = trimmed(d.outline, p.bounds); }); o.addTo(s.ground); p.photo = new Promise(yes => { const i = new Image(); i.onload = () => yes(i); i.onerror = () => yes(null); i.src = p.url; }); });
-  Object.assign(s, d, {ground: s.ground, about: d.ground, parts: [...s.parts, ...parts], toMap: across(d.projection.there, e, n, x, y), fromMap: across(d.projection.back, x, y, e, n)});
+  Object.assign(s, d, {ground: s.ground, about: d.ground, parts: [...s.parts, ...parts], theirs: d.projection.theirs && across(d.projection.theirs.there, e, n, ...d.projection.theirs.middle), toMap: across(d.projection.there, e, n, x, y), fromMap: across(d.projection.back, x, y, e, n)});
   scans.set(d.id, s); if (!bare(s)) s.ground.addTo(map);
   if (!NOTEBOOK && !ALONE && !earlier.some(k => k.id === d.id)) earlier.unshift(d);
   frame(); part(); approach(); hued();
@@ -967,7 +967,7 @@ function pinched(m) {
   }, {capture: true, passive: false});
 }
 // where the mouse is on one of them or on the ground in 3D, a cross on the others
-const crosses = [], point = (at, from) => { crosses.forEach(({m, cross}) => at && m !== from && room === 'place' ? cross.setLatLng(at).addTo(m) : cross.remove()); if (bench && from !== bench) bench.point(at && stereo.grid(at.lng, at.lat)); };
+const crosses = [], point = (at, from) => { crosses.forEach(({m, cross}) => at && m !== from && room === 'place' ? cross.setLatLng(at).addTo(m) : cross.remove()); if (bench && from !== bench) bench.point(at && bench.plane.grid(at.lng, at.lat)); };
 function linked(m, by) {
   crosses.push({m, cross: L.marker([0, 0], {interactive: false, keyboard: false, zIndexOffset: 1e5, icon: L.divIcon({className: 'cross', iconSize: [0, 0]})})});
   m.on('move', e => joined(m, by, undefined, undefined, e.pinch ? SPREADING : undefined)).on('zoomanim', e => joined(m, by, e.center, e.zoom, {animate: true})).on('mousemove', e => point(e.latlng, m)).on('mouseout', () => point());
@@ -1112,12 +1112,13 @@ const on_picture = (p, system, name, ...more) => [name, [...lying(p, system).map
 // a place of a scan, all of its ground, and any other place of the country, as the 3D wants them (see site.js)
 const standing_there = (s, p) => [...visible(), ...p && p.level && !visible().includes(p) ? [p] : []].map(q => ({at: [q.e, q.n], text: q.id, level: q.level, on: q === current, of: q}));
 const breadth = s => { const b = s.parts.map(p => plot(p)), [w, l] = [0, 1].map(k => Math.min(...b.map(q => q[k]))), [r, t] = [2, 3].map(k => Math.max(...b.map(q => q[k]))), side = Math.max(r - w, t - l); return {e: (w + r) / 2, n: (l + t) / 2, side: side % 40 ? Math.ceil(side / 80) * 80 : side}; };
+const grounded = s => ({plane: stereo.around(s.plane), named: s.plane && s.theirs && {system: s.system, at: s.theirs}});          // the plane its ground lies in, and abroad the coordinates of the user's own files
 const expanse = s => ({
-  ...breadth(s), id: s.id, rough: !s.own && !s.about.lidar.some(c => exact({lidar: c})), open: s.romania && !s.own, abroad: !s.romania, heights: (...box) => lifted(s, ...box), model: () => models(s.about.lidar), credit: () => origin(s), places: () => standing_there(s),
+  ...breadth(s), ...grounded(s), id: s.id, rough: !s.own && !s.about.lidar.some(c => exact({lidar: c})), open: s.romania && !s.own, abroad: !s.romania, heights: (...box) => lifted(s, ...box), model: () => models(s.about.lidar), credit: () => origin(s), places: () => standing_there(s),
   title: () => [el('h2', {}, s.name || TEXT.here), called(button(reduce, {}, svg(CROSS)), TEXT.back)], lines: high => [[extent(s), ...s.kinds.map(k => counted(k, many(s, 'kind', k.slice(0, -1))))].filter(Boolean).join(', '), high].filter(Boolean).map(t => el('p', {}, t)), caption: high => [s.name || TEXT.here, [extent(s), high, shot() && fill(TEXT.taken, {d: years.written(shot())})].filter(Boolean).join(' · ')], file: () => dated_file(slug(s))
 });
 const found_there = (s, p) => ({
-  e: p.e, n: p.n, rough: !exact(p), open: s.romania && !s.own, most: s.romania && !s.own ? 0 : Math.max(1000, breadth(s).side), fine: exact(p), abroad: !s.romania, heights: (...box) => lifted(s, ...box), model: () => models(p.lidar ? [p.lidar] : s.about.lidar), credit: () => origin(s),
+  e: p.e, n: p.n, ...grounded(s), rough: !exact(p), open: s.romania && !s.own, most: s.romania && !s.own ? 0 : Math.max(1000, breadth(s).side), fine: exact(p), abroad: !s.romania, heights: (...box) => lifted(s, ...box), model: () => models(p.lidar ? [p.lidar] : s.about.lidar), credit: () => origin(s),
   places: () => standing_there(s, p),
   title: () => heading3(current, reduce), lines: high => under_name(p, s.system, p.level && size(p), high), caption: high => on_picture(p, s.system, [p.level ? `${p.id}. ${TEXT.shapes[p.shape]}, ${size(p)}` : TEXT.point, [p.commune, p.county].filter(Boolean).join(', ')].filter(Boolean).join(', '), high), file: () => dated_file(`${slug(s)}_${p.id || TEXT.point.toLowerCase()}`)
 });
@@ -1130,7 +1131,7 @@ function three() {                       // the 3D, made when it is first needed
   const lone = new Proxy(TEXT, {get: (_, k) => TEXT.site[k] ?? TEXT[k]}), satellite = {...TILES.satellite, get credit() { return TILES.satellite.credit + (years.at && years.at.early ? ', ' + TILES.satellite.earlier : ''); }, get address() { return (years.at || TILES.satellite).address; }, get deepest() { return years.at ? years.at.z : TILES.satellite.deepest; }};
   try {
     bench = siteBench({TEXT: lone, fill, num, el, button, called, still: calm, tiles: {satellite}, years, give, began: () => new Worker(kept || 'terrain.js?' + new URLSearchParams(heights)), seen: {
-      names: Object.values(WORDS).map(w => w.site.names), laid: () => years.refresh(), drawn: trace, point: p => point(p && L.latLng(...stereo.wgs(...p).reverse()), bench), enlarge: () => enlarge(), visit: p => enlarge(p), go: solo, sized: size => marked(wandering && {...wandering, size}),
+      names: Object.values(WORDS).map(w => w.site.names), laid: () => years.refresh(), drawn: trace, point: p => point(p && L.latLng(...bench.plane.wgs(...p).reverse()), bench), enlarge: () => enlarge(), visit: p => enlarge(p), go: solo, sized: size => marked(wandering && {...wandering, size}),
       gone() { bench.table.remove(); bench.panel.remove(); bench = null; if (room === 'site') way(); else if (current) stand(scan, current); }          // a phone may take the graphics back
     }});
     $('left').append(bench.table); $('panel').append(bench.panel); bench.panel.hidden = room !== 'site';
@@ -1148,7 +1149,7 @@ function trace() {
   [map, ...twins.map(t => t.m)].forEach(m => {
     if (!traces.has(m)) traces.set(m, L.layerGroup().addTo(m));
     const on = traces.get(m).clearLayers(); if (bench && room === 'place') bench.stage.shapes.forEach(s => {
-      const at = s.at.map(p => stereo.wgs(...p).reverse()), still = {fill: false, interactive: false};
+      const at = s.at.map(p => bench.plane.wgs(...p).reverse()), still = {fill: false, interactive: false};
       if (s.kind === 'point') L.circleMarker(at[0], {interactive: false, radius: 5, color: '#1f282d', weight: 1.5, fillColor: '#fff', fillOpacity: 1}).addTo(on);
       else [['#1f282d', 5, .75], ['#ffffff', 2.5, 1]].forEach(([color, weight, opacity]) => L[s.kind === 'area' ? 'polygon' : 'polyline'](at, {...still, color, weight, opacity}).addTo(on));
     });
@@ -1173,7 +1174,7 @@ function reduce() { bench.leave(); wandering = spread = null; marked(null); if (
 function widen(s, pose) {
   if (!three()) return undrawn();
   if (room !== 'site') way = return_there();
-  const at = expanse(s); spread = s; current = null; enter('site'); if (!ALONE) { const [lon, lat] = stereo.wgs(at.e, at.n), middle = spot({lat, lon}); years.close(middle); years.open(middle); } clothe(); bench.work({...at, pose}, {size: at.side});
+  const at = expanse(s); spread = s; current = null; enter('site'); if (!ALONE) { const [lon, lat] = at.plane.wgs(at.e, at.n), middle = spot({lat, lon}); years.close(middle); years.open(middle); } clothe(); bench.work({...at, pose}, {size: at.side});
 }
 function return_there() {
   const from = room, more = news, at = map.getCenter(), zoom = map.getZoom(), kept = inView;
@@ -1220,7 +1221,8 @@ async function touched(at) {
     if (running && s !== scan) return;
     const [E, N] = holds(s), g = await cut(s, E, N, 2), from = s.about.lidar;
     if (s !== scan) turn(s);
-    return open({shape: 'point', radius: 60, e: E, n: N, x: E, y: N, lat: at.lat, lon: at.lng, altitude: g && !g.gap[0] ? g.low + g.z[0] : null, lidar: from.length === 1 ? from[0] : null});
+    const [x, y] = s.theirs ? s.theirs(E, N).map(Math.round) : [E, N];
+    return open({shape: 'point', radius: 60, e: E, n: N, x, y, lat: at.lat, lon: at.lng, altitude: g && !g.gap[0] ? g.low + g.z[0] : null, lidar: from.length === 1 ? from[0] : null});
   }
   if (ALONE || running) return;
   const old = map.getZoom() > 10 && earlier.find(k => !scans.has(k.id) && within(k.outline, at));
@@ -1489,6 +1491,7 @@ async function recall(s) {
   away(); select(null);
   const r = await asked('look', {id: s.id});
   if (own !== turns) return;
+  if (r.error === 'closed') return choose(() => alarm(TEXT.closed));
   if (!r.error && r.progress.state !== 'done' && !r.ground.scanned) return begin(await asked('again', {id: s.id}));       // nothing of it is ready yet
   if (NOTEBOOK) { scan = s; enter('scan'); see(s.outline, 16, true); return ended(s, r); }
   try { const got = scans.get(s.id) || await fetched(s.id); if (own === turns) turn(got); }

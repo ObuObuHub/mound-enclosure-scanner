@@ -366,7 +366,8 @@ let open = null;
 const SMOOTHER = [null, {reach: 1, turn: 20, times: 2, most: .1}, {reach: 2, turn: 20, times: 3, most: .2}, {reach: 3, turn: 25, times: 5, most: .4}, {reach: 5, turn: 30, times: 8, most: .8}];
 // e, north: the middle; side: m; cell: m. Tells of the ground twice where there is more to come: as the heights give it, then with its detail.
 // `given`: {z, source, from}, heights that the page has already, in cells of 2 m, rows from the north, with what lies around the block; NaN where nothing was measured.
-async function ground({e, n: north, side, cell, given}, tell, gone) {
+// `plane`: the middle of the plane they lie in, if that is not Stereo 70.
+async function ground({e, n: north, side, cell, given, plane}, tell, gone) {
   const step = Math.max(STEP, cell), around = Math.ceil(AROUND / step) * step, even = v => Math.round((v - side / 2) / STEP) * STEP + side / 2, E = even(e), N = even(north), half = side / 2 + around, by = step / cell, n2 = 2 * half / step, box = {west: E - half, north: N + half, n: n2, cell: step}, share = z => { const m = around / step, q = inner(z, n2, m); let t = 0; for (const v of q) if (v === v) t++; return t / q.length; };
   const wide = !given && side > 2000 ? await broadly(box, gone) : null, made = wide && Object.keys(wide.made).filter(k => wide.made[k]).sort((a, b) => wide.made[b] - wide.made[a]); if (gone()) return;
   let z2 = given ? given.z : wide ? wide.z : await surveyed(box), source = given ? given.source : wide ? made[0] : 'LAKI III', native = null, a = share(z2), from = given ? given.from : wide && source === 'RO-LiDAR' ? wide.from : null; if (gone()) return; if (wide && !a) return tell({none: true});
@@ -376,7 +377,7 @@ async function ground({e, n: north, side, cell, given}, tell, gone) {
   }
   if (!given && !wide && a < .5) { const got = await guessed(box); if (gone()) return; if (got && share(got.z) > a) { z2 = got.z; from = got.from; native = null; source = 'RO-LiDAR'; } else if (!a) return tell({none: true}); }
   const gap2 = Uint8Array.from(z2, v => v === v ? 0 : 1); let low = Infinity; for (const v of z2) if (v < low) low = v; low = Math.floor(low);
-  const full = bridged(z2.map(v => v === v ? v - low : 0), gap2, n2), n = n2 * by, m = around / cell, [X, Y] = stereo.web(E, N), [p, q, r, s] = [stereo.web(E + 500, N), stereo.web(E - 500, N), stereo.web(E, N + 500), stereo.web(E, N - 500)];
+  const full = bridged(z2.map(v => v === v ? v - low : 0), gap2, n2), n = n2 * by, m = around / cell, {web} = stereo.around(plane), [X, Y] = web(E, N), [p, q, r, s] = [web(E + 500, N), web(E - 500, N), web(E, N + 500), web(E, N - 500)];
   const unknown = Uint8Array.from({length: n * n}, (_, k) => gap2[((k / n | 0) / by | 0) * n2 + (k % n / by | 0)]);
   let z = native ? bridged(native.map(v => v === v ? v - low : 0), Uint8Array.from(native, v => v === v ? 0 : 1), n) : by > 1 ? held(spread(full, n2, by), full, n, by, from ? 1e9 : 0) : full;
   const about = {e: E, n: N, side, cell, size: side / cell, low, source, made, from, map: [X, Y, (p[0] - q[0]) / 1e3, (p[1] - q[1]) / 1e3, (r[0] - s[0]) / 1e3, (r[1] - s[1]) / 1e3]};

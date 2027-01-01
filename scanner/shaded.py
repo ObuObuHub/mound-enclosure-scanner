@@ -91,7 +91,7 @@ def settled(z, west, north):
     from . import pictures
     (h, w), k, side = z.shape, 33, 2 * EDGE / 2 ** 15
     e, n = np.meshgrid(np.linspace(west, west + w * CELL, k), np.linspace(north, north - h * CELL, k))
-    if not any(flown(int((EDGE - y) // side), int((x + EDGE) // side)) for x, y in zip(*(a.flat for a in pictures.to_mercator.transform(e, n)))):
+    if not any(flown(int((EDGE - y) // side), int((x + EDGE) // side)) for x, y in zip(*(a.flat for a in pictures.ROMANIA.to_mercator.transform(e, n)))):
         return z
     from pyproj import Transformer
     near, out = lambda a: pictures._flat(a, 3), z.copy()
@@ -214,7 +214,7 @@ class Pictures:
         from . import pictures
         h, w, knots = round((north - south) / cell), round((east - west) / cell), 33
         e, n = np.meshgrid(np.linspace(west, east, knots), np.linspace(north, south, knots))
-        x, y = pictures.to_mercator.transform(e, n)
+        x, y = pictures.ROMANIA.to_mercator.transform(e, n)
         pixel = 2 * EDGE / side / 2 ** zoom
         col, row = (x + EDGE) / pixel, (EDGE - y) / pixel
         i0, i1, j0, j1 = (int(v) // side for v in (col.min() - 1, col.max() + 1, row.min() - 1, row.max() + 1))

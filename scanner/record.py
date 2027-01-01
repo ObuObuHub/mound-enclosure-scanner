@@ -32,6 +32,12 @@ def commune_at(e, n):
     return next((_commune(k) for k, times in inside.items() if times % 2), None)
 
 
+def in_romania(box):
+    """Does any of a rectangle (Stereo 70) lie in Romania?"""
+    w, s, e, n = box
+    return any(commune_at(x, y) for x in np.linspace(w, e, 5) for y in np.linspace(s, n, 5))
+
+
 def commune(siruta):
     return next((_commune(k) for k in np.flatnonzero(_communes()["siruta"] == int(siruta))), None)
 

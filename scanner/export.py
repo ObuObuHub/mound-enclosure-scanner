@@ -59,11 +59,14 @@ def table(s, places, w):
 
 def about(s, used, w):
     """Where the list comes from, line by line: what a reader needs to check it or to repeat it. `used`: the columns that hold something."""
-    said, ground, (west, south, east, north) = w["tables"], s.ground(), s.box
+    said, ground, borders, system = w["tables"], s.ground(), s.box, "Stereo 70 (EPSG:3844)"
+    if s.abroad:
+        lat, lon = zip(*(q for ring in s.outline() for q in ring))
+        borders, system = [f"{v:.5f}".replace(".", w["decimal"]) for v in (min(lon), min(lat), max(lon), max(lat))], "WGS 84"
     names, decimal = said["rows"], lambda km2: f"{km2:.1f}".replace(".", w["decimal"])
     source = said["own"].format(name=s.mine["name"]) if s.mine else "; ".join(
         said["ancpi"].format(surveys=said["and"].join(w["surveys"].get(a, a) for a in ground["surveys"])) if cell == HEIGHTS else said["shaded"].format(a=resolution(cell, w)) for cell in ground["lidar"])
-    rows = [(names["area"], s.name), (names["borders"], said["borders"].format(west=west, east=east, south=south, north=north)), (names["scanned"], said["scanned"].format(a=decimal(ground["scanned"]), b=decimal(ground["asked"]))),
+    rows = [(names["area"], s.name), (names["borders"], said["borders"].format(**dict(zip(("west", "south", "east", "north"), borders)), system=system)), (names["scanned"], said["scanned"].format(a=decimal(ground["scanned"]), b=decimal(ground["asked"]))),
             (names["date"], time.strftime("%Y-%m-%d", time.localtime(s.when))), (names["terrain"], source)]
     rows += [(names[k], said["model"].format(v=s.searches[k].version, study=STUDIES[k])) for k in s.kinds]
     return rows + [("", ""), *((name, said["columns"][name]) for name in used)]
