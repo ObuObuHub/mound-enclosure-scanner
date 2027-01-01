@@ -1,22 +1,14 @@
-"""Where a place lies: its commune, and the registered sites near it."""
+"""Where a place lies: its commune."""
 import collections
 import functools
-import json
 import math
 import os
-import urllib.parse
-import urllib.request
 
 import numpy as np
 
-from .steps import follow
-
 COMMUNES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "communes.npz")
-REGISTER = "https://eism.geo-spatial.ro/eismgeo/rest/services/Patrimoniu/PatrimoniuWM/MapServer"
-NEAR = 250      # m: a registered site this close to a place is named with it
 
 
-# ── communes ─────────────────────────────────────────────────────────────────────────────────────────────────────────
 class Commune(collections.namedtuple("Commune", "siruta name county rings")):
     title = property(lambda self: f"{self.name}, {self.county}")
 
@@ -84,86 +76,3 @@ def part_in(rings, west, south, east, north):
     (w, s), (e, n) = np.vstack(found).min(0), np.vstack(found).max(0)
     box = max(west, 2 * math.floor(w / 2)), max(south, 2 * math.floor(s / 2)), min(east, 2 * math.ceil(e / 2)), min(north, 2 * math.ceil(n / 2))
     return box if box[0] < box[2] and box[1] < box[3] else None
-
-
-# ── registered sites ─────────────────────────────────────────────────────────────────────────────────────────────────
-class RegisterError(RuntimeError):
-    """The register did not answer."""
-
-
-def register(*box):
-    return follow(asking(*box), fetch)
-
-
-def asking(west, south, east, north):
-    """Sites of the National Archaeological Record of Romania (RAN) in a rectangle of Stereo 70, asked from the map of the
-    National Institute of Heritage: [{code, name, e, n, known, rings}]. The answers of its server are asked for with `yield`.
-
-    known   False where the record has no position of its own and the map shows the middle of the village instead
-    rings   borders of the site, where they were drawn
-    The map also marks mounds that have no record: these have neither code nor name.
-    """
-    box = f"{west},{south},{east},{north}"
-    sites = {}
-    for f in (yield from _ask(0, box, "CODSIT,NUMESIT,COORD")):
-        a, at = f["attributes"], f["geometry"]
-        sites[_clean(a["CODSIT"]) or len(sites)] = dict(code=_clean(a["CODSIT"]), name=_clean(a["NUMESIT"]), e=round(at["x"]), n=round(at["y"]), known=a["COORD"] == "DA", rings=[])
-    for f in (yield from _ask(6, box, "CodRAN,Nume,Toponim")):
-        a, rings = f["attributes"], [[[round(x), round(y)] for x, y in r] for r in f["geometry"]["rings"]]
-        code, (e, n) = _clean(a["CodRAN"]), np.mean(max(rings, key=len), 0)
-        site = sites.setdefault(code or len(sites), dict(code=code, name=_clean(a["Toponim"]), rings=[]))
-        site.update(known=True, e=round(e), n=round(n), name=_clean(a["Nume"]) or site["name"])
-        site["rings"] += rings
-    marked = [(round(f["geometry"]["x"]), round(f["geometry"]["y"])) for f in (yield from _ask(5, box, ""))]
-    known = [s for s in sites.values() if s["known"]]
-    return sorted(sites.values(), key=lambda s: (s["code"], s["name"])) + [
-        dict(code="", name="", e=e, n=n, known=True, rings=[]) for e, n in marked if all(away(s, e, n) > 50 for s in known)]
-
-
-def _clean(text):
-    return " ".join((text or "").replace("ş", "ș").replace("ţ", "ț").replace("Ş", "Ș").replace("Ţ", "Ț").split())
-
-
-def fetch(_, address):
-    try:
-        with urllib.request.urlopen(urllib.request.Request(address, headers={"User-Agent": "mound-enclosure-scanner"}), timeout=20) as r:
-            return json.load(r)
-    except (OSError, ValueError) as e:
-        raise RegisterError(f"{type(e).__name__}: {e}") from e
-
-
-def _ask(layer, box, fields):
-    out, key = [], "OBJECTID_1" if layer == 5 else "OBJECTID"
-    while True:
-        query = urllib.parse.urlencode({"where": "1=1", "geometry": box, "geometryType": "esriGeometryEnvelope", "inSR": 3844, "outSR": 3844,
-                                        "outFields": f"{key},{fields}".strip(","), "orderByFields": key, "resultOffset": len(out), "f": "json"})
-        answer = yield "register", f"{REGISTER}/{layer}/query?{query}"
-        if "features" not in answer:
-            raise RegisterError(str(answer.get("error", answer))[:200])
-        out += answer["features"]
-        if not answer.get("exceededTransferLimit") or not answer["features"]:
-            return out
-
-
-def away(site, e, n):
-    """Metres from a point to a registered site: 0 inside its borders."""
-    if not site["rings"]:
-        return math.hypot(site["e"] - e, site["n"] - n)
-    rings = [np.array(r, float) for r in site["rings"]]
-    if inside(rings, e, n):
-        return 0.0
-    best = math.inf
-    for a in rings:
-        side = np.roll(a, -1, 0) - a
-        t = np.clip((((e, n) - a) * side).sum(1) / np.maximum((side ** 2).sum(1), 1e-9), 0, 1)
-        best = min(best, float(np.hypot(*(a + t[:, None] * side - (e, n)).T).min()))
-    return best
-
-
-def nearest(sites, e, n):
-    """The registered site closest to a place, with a known position and at most NEAR metres away, and its distance."""
-    found = [(away(s, e, n), i) for i, s in enumerate(sites) if s["known"] and any(
-        min(x for x, _ in r) - NEAR <= e <= max(x for x, _ in r) + NEAR and min(y for _, y in r) - NEAR <= n <= max(y for _, y in r) + NEAR
-        for r in s["rings"] or [[(s["e"], s["n"])]])]
-    d, i = min(found, default=(math.inf, 0))
-    return None if d > NEAR else dict(code=sites[i]["code"], name=sites[i]["name"], distance=round(d))

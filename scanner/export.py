@@ -31,22 +31,21 @@ def kind(shape, w):
 
 def record(p, w):
     """Everything known about a place, in the order of the columns."""
-    site, mound, said = p["site"] or {}, p["kind"] == "mound", w["tables"]
+    mound, said = p["kind"] == "mound", w["tables"]
     return dict(zip(said["columns"], (
         p["id"], kind(p["shape"], w), w["levels"][p["level"]], p["height"] if mound else None, p["base"] if mound else 2 * p["radius"], p["volume"] if mound else None,
         p["slope"] if mound else None, p["altitude"], None if mound else round(100 * p["rate"], 1), ", ".join(kind(s, w) for s in p["also"]), ", ".join(p["here"]), resolution(p["lidar"], w),
-        said["measured" if p["lidar"] in (None, HEIGHTS) else "approximate"], p["lat"], p["lon"], p["x"], p["y"], p["crs"], p["commune"], p["county"], p["siruta"],
-        site.get("code"), (site["name"] or said["marked"]) if site else None, site.get("distance"))))
+        said["measured" if p["lidar"] in (None, HEIGHTS) else "approximate"], p["lat"], p["lon"], p["x"], p["y"], p["crs"], p["commune"], p["county"], p["siruta"])))
 
 
 def _line(p, w):
-    site, size = p["site"], w["across"].format(d=2 * p["radius"])
+    size = w["across"].format(d=2 * p["radius"])
     if p["kind"] == "mound":
         size = w["high"].format(h=f"{p['height']:.1f}".replace(".", w["decimal"])) + (", " + w["wide"].format(d=p["base"]) if p["base"] else "")
         size = size if p["lidar"] in (None, HEIGHTS) else w["about"].format(v=size)
     return ". ".join(filter(None, (
         w["tables"]["line"].format(kind=w["shapes"][p["shape"]], level=w["levels"][p["level"]], size=size), p["here"] and f"{w['facts']['here']}: {', '.join(p['here'])}",
-        p["lidar"] and f"{'LiDAR' if p['lidar'] in LIDAR else w['facts']['terrain']} {resolution(p['lidar'], w)}", site and site["code"] and f"RAN {site['code']} {site['name']}")))
+        p["lidar"] and f"{'LiDAR' if p['lidar'] in LIDAR else w['facts']['terrain']} {resolution(p['lidar'], w)}")))
 
 
 def table(s, places, w):
@@ -67,8 +66,6 @@ def about(s, used, w):
     rows = [(names["area"], s.name), (names["borders"], said["borders"].format(west=west, east=east, south=south, north=north)), (names["scanned"], said["scanned"].format(a=decimal(ground["scanned"]), b=decimal(ground["asked"]))),
             (names["date"], time.strftime("%Y-%m-%d", time.localtime(s.when))), (names["terrain"], source)]
     rows += [(names[k], said["model"].format(v=s.searches[k].version, study=STUDIES[k])) for k in s.kinds]
-    if s.sites is not None and s.romania:
-        rows.append((names["sites"], said["register"]))
     return rows + [("", ""), *((name, said["columns"][name]) for name in used)]
 
 

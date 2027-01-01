@@ -22,7 +22,7 @@ SCANS, HERE = "/scans", os.path.dirname(os.path.abspath(__file__))
 
 
 class Answers:
-    """Networks, terrain and the register, from the worker's side."""
+    """Networks and terrain, from the worker's side."""
     device = "browser"
 
     def __init__(self, page, ground):
@@ -62,12 +62,6 @@ class Answers:
             return json.loads((await self._files([address], 1))[0])
         except Exception:
             return None
-
-    async def _register(self, _, address):
-        try:
-            return json.loads(await self.page.register(address))
-        except Exception as e:
-            raise record.RegisterError(str(e)) from e
 
     async def _tiles(self, _, keys, report):
         recent = self.ground._recent

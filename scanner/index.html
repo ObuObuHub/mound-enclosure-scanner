@@ -9,7 +9,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="leaflet.css">
 <style>
-:root { --ink: #1f282d; --soft: #56626a; --line: #d3d8d8; --edge: #98a3a8; --shade: #f3f5f4; --relief: #dfe2e1; --bank: #bf451c; --ditch: #2f56ad; --alarm: #a3123a; --site: #7b1fa2; }
+:root { --ink: #1f282d; --soft: #56626a; --line: #d3d8d8; --edge: #98a3a8; --shade: #f3f5f4; --relief: #dfe2e1; --bank: #bf451c; --ditch: #2f56ad; --alarm: #a3123a; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; }
 html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #app { --aside: 0px; position: fixed; inset: 0; display: grid; grid: minmax(0, 1fr) / minmax(0, 1fr); color: var(--ink); background: #fff; font: 16px/1.4 "Barlow Semi Condensed", "Avenir Next Condensed", "Roboto Condensed", system-ui, sans-serif; }
@@ -46,11 +46,9 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #app #flags svg { width: 24px; height: 16px; border-radius: 2px; }
 #ages { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: inherit; gap: 6px; }
 #app #ages button { height: 32px; padding: 0 13px; border: 0; border-radius: 16px; font-size: 15px; box-shadow: 0 1px 5px rgba(31,40,45,.4); pointer-events: auto; }
-#app:not([data-room=result]):not([data-room=place]) :is(#ran, .ruler) { display: none; }
-#app :is(#ran, #hues) { height: 42px; border: 0; border-radius: 21px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 13px; color: var(--soft); }
-#app :is(#ran, .hues)[aria-pressed=true] { color: var(--ink); }
-#ran i { width: 14px; height: 14px; border-radius: 50%; border: 3px solid var(--edge); }
-#ran[aria-pressed=true] i { border-color: var(--site); background: var(--site); box-shadow: inset 0 0 0 1.5px #fff; }
+#app:not([data-room=result]):not([data-room=place]) .ruler { display: none; }
+#app #hues { height: 42px; border: 0; border-radius: 21px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 13px; color: var(--soft); }
+#app .hues[aria-pressed=true] { color: var(--ink); }
 .leaflet-container .leaflet-control-attribution { font-size: 11px; }
 .leaflet-container img.leaflet-tile { width: 257px !important; height: 257px !important; mix-blend-mode: normal; }        /* tiles overlap by a pixel: no lines between them at any zoom */
 .leaflet-bottom.leaflet-left { right: var(--aside); }
@@ -76,10 +74,6 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 .measuring .leaflet-interactive { pointer-events: none !important; }
 .leaflet-tooltip.length { font: 600 15px/1 "Barlow Semi Condensed", system-ui, sans-serif; color: var(--ink); padding: 5px 8px; border: 0; border-radius: 4px; }
 .leaflet-tooltip.length::before { display: none; }
-.leaflet-container .leaflet-popup-content { margin: 12px 16px; font: 15px/1.35 "Barlow Semi Condensed", system-ui, sans-serif; color: var(--ink); max-height: 220px; overflow-y: auto; }
-.leaflet-popup-content div + div { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
-.leaflet-popup-content b { font-weight: 600; font-size: 16px; display: block; }
-.leaflet-popup-content span { color: var(--soft); display: block; }
 .pin { overflow: visible; }
 .pin span { position: absolute; left: 0; bottom: 0; display: flex; align-items: center; gap: 4px; height: 26px; padding: 0 8px 0 5px; border-radius: 13px; white-space: nowrap; font: 600 15px/1 "Barlow Semi Condensed", system-ui, sans-serif; background: #fff; color: var(--ink); box-shadow: 0 0 0 1px var(--ink), 0 1px 4px rgba(31,40,45,.5); transform: translate(-13px, 13px); }
 .pin.strong span { background: var(--ink); color: #ffe100; }
@@ -172,7 +166,6 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #app .card b svg, #place h2 svg { margin: 0; flex: none; }
 .card b, #place h2 { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 18px; line-height: 1.2; }
 .card span { color: var(--soft); display: block; white-space: pre-line; }
-.card .known { color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #none { padding: 20px 16px; font-size: 18px; font-weight: 600; }
 #app:not(.sheet) .card:last-child { border-bottom: 0; }
 
@@ -295,7 +288,7 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #app.phone #ages button { height: 30px; padding: 0 11px; }
 .phone #ages span { display: none; }
 #app.phone #views button { height: 32px; padding: 0 11px; }
-#app.phone :is(#ran, #hues) { height: 38px; }
+#app.phone #hues { height: 38px; }
 .phone #say { padding: 12px; gap: 10px; }
 .phone .go { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .phone #earlier, .phone #more { padding-left: 12px; padding-right: 12px; }
@@ -335,7 +328,7 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #app.phone #left > .scene .tools { top: calc(56px + env(safe-area-inset-top)); }
 /* one place opened large has the whole screen */
 #app.large[data-room] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-.large #panel, #app.large :is(#ran, #hues) { display: none; }
+.large #panel, #app.large #hues { display: none; }
 .large :is(.view, .caption) { visibility: hidden; }
 .large #views:not(:has([data-name=satellite])) { display: none; }
 /* fingers bring the map closer by themselves */
@@ -355,7 +348,7 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
     <div id="map"></div>
     <div id="lost" class="lost" role="status" hidden></div>
     <div id="flags" role="radiogroup"></div>
-    <div id="top"><div id="views" role="radiogroup"></div><button id="ran" type="button" hidden></button><div id="ages" role="radiogroup" hidden></div></div>
+    <div id="top"><div id="views" role="radiogroup"></div><div id="ages" role="radiogroup" hidden></div></div>
     <div id="curtain" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
   </main>
   <aside id="panel">
@@ -383,7 +376,7 @@ const CHOSEN = 'mound-enclosure-language', chosenBefore = () => { try { return l
 let lang = (ALONE ? [document.documentElement.lang] : [new URLSearchParams(location.search).get('lang'), chosenBefore(), navigator.language.slice(0, 2)]).find(l => Object.hasOwn(WORDS, l)) || 'en';
 const TEXT = {...WORDS[lang]}, labels = [], label = write => { labels.push(write); write(); };        // a label: what is written once, and again in another language (see `speak`)
 document.documentElement.lang = lang;
-const KINDS = ['mounds', 'enclosures'], LEVELS = {strong: '#ffe100', medium: '#ffffff', weak: '#9fdc9f'}, SITE = '#7b1fa2', SIZES = [1, 3, 5, 10];
+const KINDS = ['mounds', 'enclosures'], LEVELS = {strong: '#ffe100', medium: '#ffffff', weak: '#9fdc9f'}, SIZES = [1, 3, 5, 10];
 const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k]), num = (v, d = 0) => v.toLocaleString(TEXT.locale, {minimumFractionDigits: d, maximumFractionDigits: d});
 const $ = id => document.getElementById(id), app = $('app'), calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches, phone = () => app.classList.contains('phone'), sheet = () => app.classList.contains('sheet'), wait = ms => new Promise(go => setTimeout(go, ms));
 function el(tag, attrs, ...kids) {
@@ -425,8 +418,7 @@ const call = {
     const worker = new Worker('browser/worker.js', {type: 'module', name: small}), open = new Map();
     let n = 0;
     const hear = {
-      loading(d) { loaded = d.share; if (coming) underWay(coming); else if (room === 'choose') choose(); }, ready() { ready = true; if (room === 'choose') choose(); }, broken(d) { broken = d.error; if (coming) first(); else if (choosing()) choose(); }, cutting(d) { if (room === 'choose') busy(() => TEXT.cutting, d.share); },
-      register(d) { register(d.address).then(text => worker.postMessage({told: 1, id: d.id, text}), e => worker.postMessage({told: 1, id: d.id, error: e.message})); }
+      loading(d) { loaded = d.share; if (coming) underWay(coming); else if (room === 'choose') choose(); }, ready() { ready = true; if (room === 'choose') choose(); }, broken(d) { broken = d.error; if (coming) first(); else if (choosing()) choose(); }, cutting(d) { if (room === 'choose') busy(() => TEXT.cutting, d.share); }
     };
     worker.onmessage = ({data}) => { if (data.tell) return hear[data.tell] && hear[data.tell](data); open.get(data.id)(data.answer); open.delete(data.id); };
     worker.onerror = e => { e.preventDefault(); if (!ready) hear.broken({error: e.message || 'Worker'}); };
@@ -442,12 +434,6 @@ const call = {
 }[MODE]();
 const asked = (name, args) => call(name, args).catch(e => { console.error(e); return {error: 'lost'}; });
 const lost = () => NOTEBOOK ? TEXT.lost + ' ' + TEXT.rerun : TEXT.lost, trouble = e => e === 'lost' ? lost() : e === 'outside' ? TEXT.outside : e === 'closed' ? TEXT.closed : fill(TEXT.broke, {e});
-// The register answers other sites only by running a script. It is let in where it can reach nothing: a frame that is not even of this site.
-const register = address => new Promise((yes, no) => {
-  const frame = el('iframe', {sandbox: 'allow-scripts', hidden: '', srcdoc: `<script>function got(d) { parent.postMessage(JSON.stringify(d), '*'); }<\/script><script src="${(address + '&callback=got').replace(/&/g, '&amp;').replace(/"/g, '&quot;')}" onerror="parent.postMessage('', '*')"><\/script>`});
-  const end = text => { window.removeEventListener('message', hear); clearTimeout(late); frame.remove(); text ? yes(text) : no(new Error('no answer')); }, hear = e => { if (e.source === frame.contentWindow) end(e.data); }, late = setTimeout(end, 25000, '');
-  window.addEventListener('message', hear); document.body.append(frame);
-});
 
 // ── the map ──
 const aside = () => parseFloat(getComputedStyle(app).getPropertyValue('--aside'));              // how much of the map the panel covers, on its right
@@ -458,7 +444,7 @@ const TILES = {
   old: {brief: 'geo-spatial.org, CC BY-SA', source: 'geo-spatial.org (eHarta), CC BY-SA'}
 };
 const ROMANIA = [[43.6, 20.2], [48.3, 29.8]], map = L.map('map', {zoomControl: false, doubleClickZoom: false, maxZoom: 20, zoomSnap: .25, attributionControl: false, maxBoundsViscosity: 1}).fitBounds(ROMANIA, {paddingBottomRight: [aside(), 0]});
-[['over', 250], ['relief', 300], ['zones', 310], ['names', 410], ['sites', 420]].forEach(([name, z]) => { map.createPane(name).style.zIndex = z; });
+[['over', 250], ['relief', 300], ['zones', 310], ['names', 410], ['ruler', 420]].forEach(([name, z]) => { map.createPane(name).style.zIndex = z; });
 const SOURCES = {Mapterhorn: 'https://mapterhorn.com/attribution', 'RO-LiDAR GeoQuickView': 'https://experience.arcgis.com/experience/a48e1284ad9f4b4cb8bb75bd96f57d49/page/webapp', OpenStreetMap: 'https://www.openstreetmap.org/copyright', 'geo-spatial.org (eHarta)': 'https://www.geo-spatial.org/vechi/articole/eHarta', 'M. Ilie': 'https://github.com/iliemihai/harta-1864'};
 const sources = (full, brief) => `<span class="full">${Object.entries(SOURCES).reduce((t, [name, to]) => t.replace(name, `<a href="${to}" target="_blank" rel="noopener">${name}</a>`), full)}</span><span class="brief">${brief}</span>`;
 const credited = (layer, text, brief) => Object.assign(layer, {getAttribution: () => sources(text(), brief)});       // its source is named in the language of the page
@@ -587,7 +573,7 @@ function measure(on) {
   measuring = on; from = line = null; ruler.clearLayers(); tool.setAttribute('aria-pressed', on);
   $('map').classList.toggle('measuring', on);
 }
-const end = at => L.circleMarker(at, {radius: 4, color: '#1f282d', weight: 2, fillColor: '#ffffff', fillOpacity: 1, interactive: false, pane: 'sites'}).addTo(ruler);
+const end = at => L.circleMarker(at, {radius: 4, color: '#1f282d', weight: 2, fillColor: '#ffffff', fillOpacity: 1, interactive: false, pane: 'ruler'}).addTo(ruler);
 function long() {
   const [a, b] = line[1].getLatLngs(), d = map.distance(a, b);
   line[1].setTooltipContent(d < 1000 ? fill(TEXT.metres, {d: num(d)}) : fill(TEXT.kilometres, {d: num(d / 1000, 2)}));
@@ -596,7 +582,7 @@ function stretch(at) { line.forEach(l => l.setLatLngs([from, at])); long(); line
 function mark(at) {
   if (from) { stretch(at); end(at); from = null; return; }
   ruler.clearLayers(); from = at;
-  line = [['#ffffff', 5], ['#1f282d', 2]].map(([color, weight]) => L.polyline([at, at], {color, weight, interactive: false, pane: 'sites'}).addTo(ruler)); end(at);
+  line = [['#ffffff', 5], ['#1f282d', 2]].map(([color, weight]) => L.polyline([at, at], {color, weight, interactive: false, pane: 'ruler'}).addTo(ruler)); end(at);
   line[1].bindTooltip('', {permanent: true, direction: 'center', className: 'length'});
 }
 map.on('mousemove', e => { if (from) stretch(e.latlng); });
@@ -677,7 +663,7 @@ function put(d) {
   Object.assign(s, d, {ground: s.ground, about: d.ground, parts: [...s.parts, ...parts], toMap: across(d.projection.there, e, n, x, y), fromMap: across(d.projection.back, x, y, e, n)});
   scans.set(d.id, s); if (!bare(s)) s.ground.addTo(map);
   if (!NOTEBOOK && !ALONE && !earlier.some(k => k.id === d.id)) earlier.unshift(d);
-  frame(); registered(); part(); approach(); hued();
+  frame(); part(); approach(); hued();
   return s;
 }
 const borders = new Map(), lift = s => { s.ground.remove(); s.parts.forEach(p => URL.revokeObjectURL(p.url)); scans.delete(s.id); approach(); land.redraw(); hued(); };
@@ -700,26 +686,7 @@ function hued() {
     if (tab) called(b, TEXT.hues); else { b.title = TEXT.huesFull; b.lastChild.textContent = TEXT.hues; }
   });
 }
-$('ran').after(hue({id: 'hues'})); label(hued);
-
-// ── registered sites ──
-const sites = L.layerGroup(), opened = ({popup}) => popup._closeButton.setAttribute('aria-label', TEXT.back); map.on('popupopen', opened);
-let ran = true, listed = 0;             // whether they are shown, and how many there are
-function registered() {
-  const all = new Map([...scans.values()].flatMap(s => s.sites).map(s => [s.code + s.name || s.lat + ',' + s.lon, s])), spots = new Map();
-  sites.clearLayers();
-  all.forEach(s => { const at = s.lat + ',' + s.lon; spots.set(at, [...spots.get(at) || [], s]); });
-  all.forEach(s => { if (s.rings.length) [['#ffffff', 5, .8], [SITE, 2, 1], [SITE, 16, 0]].forEach(([color, weight, opacity]) => L.polygon(s.rings.map(r => [r]), {pane: 'sites', color, weight, opacity, fill: false, interactive: !opacity, bubblingMouseEvents: false}).addTo(sites).bindPopup(at => told([s], at), {maxWidth: 280})); });
-  spots.forEach(here => { const known = here.some(s => s.known); L.circleMarker([here[0].lat, here[0].lon], {pane: 'sites', radius: 6.5, color: known ? '#ffffff' : SITE, weight: 2, dashArray: known ? null : '3 3', fillColor: known ? SITE : '#ffffff', fillOpacity: known ? 1 : .8, bubblingMouseEvents: false}).addTo(sites).bindPopup(at => told(here, at), {maxWidth: 280}); });
-  listed = all.size; $('ran').hidden = !listed; tally();
-}
-function told(here, at) {
-  at.getPopup().options.autoPanPaddingBottomRight = [12 + aside(), 12];
-  return el('div', {}, ...here.map(s => el('div', {}, el('b', {}, s.name || (s.code ? TEXT.unnamed : TEXT.marked[0].toUpperCase() + TEXT.marked.slice(1))), el('span', {}, [s.code && 'RAN ' + s.code, !s.known && TEXT.unplaced].filter(Boolean).join(', ')))));
-}
-$('ran').append(el('i'), ''); const tally = () => { $('ran').title = TEXT.ranFull; $('ran').lastChild.textContent = TEXT.ran + ' ' + num(listed); }; label(tally);
-const allow = on => { ran = on; $('ran').setAttribute('aria-pressed', on); on ? sites.addTo(map) : sites.remove(); };
-$('ran').addEventListener('click', () => allow(!ran)); allow(true);
+$('views').after(hue({id: 'hues'})); label(hued);
 
 // ── what was found ──
 const resolution = c => { const [a, b] = c.split('+').map(m => num(+m, m % 1 ? 1 : 0)); return fill(b ? TEXT.cells : TEXT.cell, {a, b}); }, model = c => LIDAR.includes(c) ? fill(TEXT.lidar, {a: resolution(c)}) : resolution(c), models = all => all.map(c => LIDAR.includes(c) ? model(c) : fill(TEXT.model, {a: resolution(c)})).join('; '), exact = p => !p.lidar || p.lidar === '0.5', nearly = (p, v) => exact(p) ? v : fill(TEXT.about, {v}),
@@ -861,7 +828,7 @@ async function thumb(canvas, s, p) {
   }
 }
 const later = new IntersectionObserver(all => all.forEach(o => { if (o.isIntersecting) { later.unobserve(o.target); thumb(o.target, ...o.target.place); } }), {rootMargin: '300px'});
-const words = p => el('div', {}, el('b', {}, svg(PLANS[p.shape], 18), p.id + '. ' + TEXT.shapes[p.shape]), el('span', {}, fill(TEXT.card, {level: TEXT.levels[p.level], size: size(p)})), p.site && el('span', {class: 'known'}, fill(p.site.distance > Math.max(50, p.radius) ? TEXT.near : TEXT.known, {name: p.site.name || TEXT.marked, d: p.site.distance})));
+const words = p => el('div', {}, el('b', {}, svg(PLANS[p.shape], 18), p.id + '. ' + TEXT.shapes[p.shape]), el('span', {}, fill(TEXT.card, {level: TEXT.levels[p.level], size: size(p)})));
 function card(p) {
   if (!rows.has(p)) {
     const canvas = el('canvas', {width: 220, height: 220}); canvas.place = [scan, p]; later.observe(canvas);
@@ -906,7 +873,7 @@ function above(s) {
   $('fold').firstChild.textContent = s.name || TEXT.here;
   $('head').querySelector('p').textContent = [extent(s), g.lidar.length && models(g.lidar)].filter(Boolean).join(', ');
   const again = (kinds, ...label) => button(async () => { lift(s); begin(await asked('again', {id: s.id, kinds})); }, {}, ...label), more = text => ALONE ? null : again([], text);
-  $('notes').replaceChildren(...[s.broke && note(fill(TEXT.broke, {e: s.broke})), !s.whole && note(TEXT.partly), g.nodata >= .05 && note(fill(TEXT.nodata, {a: num(g.nodata, 1), b: num(g.asked)})), g.failed > 0 && note(fill(TEXT.failed, {a: num(Math.max(g.failed, .1), 1), b: num(g.asked)})), s.whole && !s.register && note(TEXT.silent), !s.whole ? more(TEXT.resume) : g.failed > 0 || !s.register ? more(TEXT.again) : null].filter(Boolean));
+  $('notes').replaceChildren(...[s.broke && note(fill(TEXT.broke, {e: s.broke})), !s.whole && note(TEXT.partly), g.nodata >= .05 && note(fill(TEXT.nodata, {a: num(g.nodata, 1), b: num(g.asked)})), g.failed > 0 && note(fill(TEXT.failed, {a: num(Math.max(g.failed, .1), 1), b: num(g.asked)})), !s.whole ? more(TEXT.resume) : g.failed > 0 ? more(TEXT.again) : null].filter(Boolean));
   // the kinds that were found, each to be shown or not; one that was not searched for can be added
   const [other] = KINDS.filter(k => !s.kinds.includes(k));
   $('sorts').hidden = !!other && ALONE;
@@ -936,7 +903,6 @@ function facts(s, p) {
       ...p.kind === 'mound' ? [...put(TEXT.facts.height, nearly(p, num(p.height, 1) + ' m')), ...p.base ? put(TEXT.facts.base, nearly(p, p.base + ' m')) : []] : [],
       ...p.kind === 'enclosure' ? [...put(TEXT.facts.rate, k ? fill(TEXT.chance, {k: num(k, k < 3 ? 1 : 0)}) : fill(TEXT.rarer, {k: num(s.control)})), ...put(TEXT.facts.size, size(p))] : [],
       ...p.here && p.here.length ? put(TEXT.facts.here, ...p.here.flatMap((id, i) => { const q = s.places.find(q => q.id === id); return [i ? ', ' : '', button(() => open(q), {class: 'link'}, `${id}. ${TEXT.shapes[q.shape]}`)]; })) : [],
-      ...p.site ? put(TEXT.facts.site, [p.site.name || TEXT.marked, p.site.code && 'RAN ' + p.site.code, p.site.distance ? fill(TEXT.away, {d: p.site.distance}) : null].filter(Boolean).join(', ')) : [],
       ...p.commune ? put(TEXT.facts.commune, p.commune + ', ' + p.county) : [], ...p.altitude != null ? put(TEXT.facts.altitude, num(p.altitude, exact(p) ? 1 : 0) + ' m') : [],
       ...put('WGS 84', at, copier(at)), ...s.system ? put(s.system, `${p.x} E, ${p.y} N`, copier(`${p.x}, ${p.y}`)) : [], ...p.lidar && s.about.lidar.length > 1 ? put(TEXT.facts.terrain, model(p.lidar)) : []),
     el('a', {target: '_blank', rel: 'noopener', href: `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`}, TEXT.googleMaps), strip);
@@ -1289,7 +1255,7 @@ async function back(s) {
 }
 async function forget(s) {
   if (scans.has(s.id)) lift(scans.get(s.id));
-  earlier = earlier.filter(k => k !== s); frame(); registered(); part(); pin(); past();
+  earlier = earlier.filter(k => k !== s); frame(); part(); pin(); past();
   await asked('forget', {id: s.id});
 }
 function past() {
@@ -1308,7 +1274,7 @@ function speak(to) {
   lang = to; Object.assign(TEXT, WORDS[lang]); document.documentElement.lang = lang;
   labels.forEach(write => write());
   [map, ...twins.map(t => t.m)].forEach(m => { const c = m.attributionControl; c._attributions = {}; m.eachLayer(l => { if (l.getAttribution) c.addAttribution(l.getAttribution()); }); });
-  key.remove(); dress(); past(); if (line) long(); if (map._popup) { map._popup.update(); opened({popup: map._popup}); }
+  key.remove(); dress(); past(); if (line) long();
   [...strip.children].forEach((b, i) => { b.title = TEXT.shapes[small[i].shape]; });
   rows.forEach((c, p) => c.lastChild.replaceWith(words(p)));
   if (room === 'result' || room === 'place') { const at = $('list').scrollTop, along = $('list').scrollLeft; above(scan); list(); $('list').scrollTo(along, at); }

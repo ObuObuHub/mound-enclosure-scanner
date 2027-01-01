@@ -57,19 +57,13 @@ def names(box=None, beyond=30000):
 
 
 def shown(s, have=()):
-    """A scan as the page shows it: the places, the registered sites, the tables, the relief and the heights; the parts of the ground that
+    """A scan as the page shows it: the places, the tables, the relief and the heights; the parts of the ground that
     the page has already are left out."""
     places = s.places()
     parts = [{"name": name, "bounds": bounds, "relief": pictures.text(image), "heights": {**reading, "data": pictures.text(packed)}}
              for name, bounds, image, reading, packed in s.parts(have)]
-    return {**heading(s), "when": s.when, "places": places, "sites": _on_the_map(s.sites or []), "ground": s.ground(), "parts": parts, "projection": pictures.projection(s.box),
-            "whole": s.state == "done", "register": s.sites is not None, "control": s.ordinary, "files": {language: {kind: pictures.text(content) for kind, content in export.made(s, places, language).items() if kind != "csv"} for language in export.WORDS}}
-
-
-def _on_the_map(sites):
-    """The registered sites with latitude and longitude instead of Stereo 70."""
-    lon, lat = pictures.to_wgs.transform([s["e"] for s in sites], [s["n"] for s in sites]) if sites else ((), ())
-    return [{"code": s["code"], "name": s["name"], "known": s["known"], "lat": round(a, 6), "lon": round(b, 6), "rings": pictures.rings(s["rings"])} for s, a, b in zip(sites, lat, lon)]
+    return {**heading(s), "when": s.when, "places": places, "ground": s.ground(), "parts": parts, "projection": pictures.projection(s.box),
+            "whole": s.state == "done", "control": s.ordinary, "files": {language: {kind: pictures.text(content) for kind, content in export.made(s, places, language).items() if kind != "csv"} for language in export.WORDS}}
 
 
 def heading(s):

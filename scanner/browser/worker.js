@@ -28,9 +28,6 @@ async function files(addresses, most, report) {
   return out;
 }
 const bytes = async (...names) => { const got = await files(names.map(n => HOME + n), 8); names.forEach((n, i) => { if (!got[i]) throw new Error(n + ' is missing'); }); return got; };
-// the register answers other sites only by running a script; the page does that where the script can reach nothing (see index.html)
-const asked = new Map();
-const register = address => new Promise((yes, no) => { const id = asked.size + 1; asked.set(id, {yes, no}); tell('register', {id, address}); });
 
 // ── what is kept ──
 // The scans stay in this browser (IndexedDB), file by file; Python finds them in its own folder. At first it is given only what the list
@@ -150,7 +147,7 @@ async function begin() {
   fs.mkdirTree('/home/scanner'); parts.forEach((b, i) => fs.writeFile('/home/scanner/' + FILES[i], b)); ENGINE.forEach((n, i) => fs.writeFile('/home/' + n, code[i])); fs.mkdirTree(SCANS);
   try { await restore((await kept(s => s.getAllKeys())).filter(k => NOTES.test(k))); } catch (e) { lost(e); }
   python.runPython('import sys; sys.path.insert(0, "/home")');
-  engine = python.pyimport('engine').begin({network, circles, rest, files, register, keep, writing, written, recall, forget, open, piece: PIECE, cutting: share => tell('cutting', {share})});
+  engine = python.pyimport('engine').begin({network, circles, rest, files, keep, writing, written, recall, forget, open, piece: PIECE, cutting: share => tell('cutting', {share})});
   await step();
   tell('ready');
 }
@@ -158,7 +155,6 @@ const ahead = kinds => { if (kinds.includes('enclosures')) ['search', 'judge', '
 const beginning = new Promise((yes, no) => { begin().catch(e => { console.error(e); if (!engine) tell('broken', {error: String(e.message || e).slice(0, 300)}); no(e); }); (async () => { while (!engine) await wait(50); yes(); })(); });
 beginning.catch(() => {});
 onmessage = async ({data}) => {
-  if (data.told) { const w = asked.get(data.id); return data.error ? w.no(new Error(data.error)) : w.yes(data.text); }
   if (data.name === 'start') ahead(data.args.kinds);
   try { await beginning; postMessage({id: data.id, answer: JSON.parse(await engine.call(data.name, JSON.stringify(data.args), data.files))}); }
   catch (e) { console.error(e); postMessage({id: data.id, answer: {error: String(e.message || e).slice(0, 300)}}); }

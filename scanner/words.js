@@ -26,7 +26,7 @@ const WORDS = {
       "soviet": "Soviet maps 1:50,000 and 1:100,000; Austrian map 1:200,000",
       "szathmari": "Szathmári's map 1:57,600, 1864: M. Ilie; Soviet maps 1:50,000 and 1:100,000"
     },
-    "otherMaps": "Other military maps", "hues": "Local relief", "huesFull": "Red: higher than the ground around; blue: lower", "curtain": "Compare with the relief", "ran": "RAN sites", "ranFull": "National Archaeological Record of Romania", "ruler": "Measure a distance", "metres": "{d} m", "kilometres": "{d} km",
+    "otherMaps": "Other military maps", "hues": "Local relief", "huesFull": "Red: higher than the ground around; blue: lower", "curtain": "Compare with the relief", "ruler": "Measure a distance", "metres": "{d} m", "kilometres": "{d} km",
     "base": "Relief: RO-LiDAR GeoQuickView (A. Hegyi) and Mapterhorn, data © ANCPI. Names: © OpenStreetMap contributors", "streets": "© OpenStreetMap contributors",
     "terrain": "Terrain: {name}", "heights": "© ANCPI, {a}", "pictured": "RO-LiDAR GeoQuickView (A. Hegyi), data © ANCPI", "surveys": {},
 
@@ -38,11 +38,9 @@ const WORDS = {
     "card": "{level}, {size}", "high": "{h} m high", "wide": "{d} m across", "across": "about {d} m across", "about": "about {v}",
     "none": "Nothing found.", "nonePart": "Nothing found in the part that was scanned.", "nothing": "There is no terrain data here.",
     "partly": "Stopped before the whole area was scanned.", "nodata": "{a} of {b} km² have no terrain data and were not scanned.", "failed": "{a} of {b} km² could not be downloaded and were not scanned.",
-    "silent": "The register of archaeological sites did not answer.",
 
-    "facts": {"strength": "Signal", "rate": "False alarms", "size": "Size", "height": "Height", "base": "Diameter", "altitude": "Altitude", "commune": "Commune", "site": "Registered site", "here": "At the same spot", "terrain": "Terrain model"},
-    "chance": "1 per {k} km²", "rarer": "none in {k} km²", "away": "{d} m away", "known": "Registered: {name}", "near": "{d} m from {name}",
-    "unplaced": "position not recorded", "unnamed": "Unnamed site", "marked": "mound marked on the RAN map",
+    "facts": {"strength": "Signal", "rate": "False alarms", "size": "Size", "height": "Height", "base": "Diameter", "altitude": "Altitude", "commune": "Commune", "here": "At the same spot", "terrain": "Terrain model"},
+    "chance": "1 per {k} km²", "rarer": "none in {k} km²",
     "back": "Close", "before": "Previous", "after": "Next", "copy": "Copy", "copied": "Copied", "googleMaps": "Open in Google Maps",
     "turn": "The place in 3D", "times": "vertical exaggeration × {x}", "larger": "Open large", "smaller": "Close", "picture": "Save as picture",
     "winds": "N NNE NE ENE E ESE SE SSE S SSW SW WSW W WNW NW NNW", "step": "contour interval {d} m", "profile": "profile: vertical exaggeration × {x}", "lit": "light from {d}",
@@ -65,7 +63,7 @@ const WORDS = {
     },
 
     "tables": {
-      "places": "Places", "about": "About", "scan": "Scan", "line": "{kind}, {level} signal, {size}", "measured": "measured", "approximate": "approximate", "marked": "mound marked on the map of the register",
+      "places": "Places", "about": "About", "scan": "Scan", "line": "{kind}, {level} signal, {size}", "measured": "measured", "approximate": "approximate",
       "columns": {
         "nr": "M: mounds, E: enclosures; each from the strongest down",
         "kind": "What the place looks like",
@@ -87,16 +85,13 @@ const WORDS = {
         "crs": "Coordinate system of east and north",
         "commune": "Commune or town",
         "county": "County",
-        "siruta": "Code of the commune",
-        "ran_code": "National Archaeological Record of Romania: code of the registered site at most 250 m away",
-        "ran_name": "Its name",
-        "ran_distance_m": "Distance to it, 0 inside its borders"
+        "siruta": "Code of the commune"
       },
       "score": "score",
-      "rows": {"area": "Area", "borders": "Borders", "scanned": "Scanned", "date": "Date", "terrain": "Terrain", "mounds": "Search for mounds", "enclosures": "Search for enclosures", "sites": "Registered sites"},
+      "rows": {"area": "Area", "borders": "Borders", "scanned": "Scanned", "date": "Date", "terrain": "Terrain", "mounds": "Search for mounds", "enclosures": "Search for enclosures"},
       "borders": "{west} to {east} E, {south} to {north} N, Stereo 70 (EPSG:3844)", "scanned": "{a} of {b} km2", "own": "The user's own: {name}", "and": " and ",
       "ancpi": "ANCPI, {surveys}, 0.5 m, read in cells of 2 m", "shaded": "RO-LiDAR GeoQuickView (A. Hegyi), data ANCPI, {a}: heights worked back from shaded pictures",
-      "model": "model {v}. {study}", "register": "National Archaeological Record of Romania (RAN), National Institute of Heritage"
+      "model": "model {v}. {study}"
     }
   },
 
@@ -126,7 +121,7 @@ const WORDS = {
       "soviet": "Hărțile sovietice 1:50.000 și 1:100.000; harta austriacă 1:200.000",
       "szathmari": "Harta lui Szathmári 1:57.600, 1864: M. Ilie; hărțile sovietice 1:50.000 și 1:100.000"
     },
-    "otherMaps": "Alte hărți militare", "hues": "Relief local", "huesFull": "Roșu: mai sus decât terenul din jur; albastru: mai jos", "curtain": "Comparație cu relieful", "ran": "Situri RAN", "ranFull": "Repertoriul Arheologic Național", "ruler": "Măsurarea distanței", "metres": "{d} m", "kilometres": "{d} km",
+    "otherMaps": "Alte hărți militare", "hues": "Relief local", "huesFull": "Roșu: mai sus decât terenul din jur; albastru: mai jos", "curtain": "Comparație cu relieful", "ruler": "Măsurarea distanței", "metres": "{d} m", "kilometres": "{d} km",
     "base": "Relief: RO-LiDAR GeoQuickView (A. Hegyi) și Mapterhorn, date © ANCPI. Toponime: © contribuitorii OpenStreetMap", "streets": "© contribuitorii OpenStreetMap",
     "terrain": "Teren: {name}", "heights": "© ANCPI, {a}", "pictured": "RO-LiDAR GeoQuickView (A. Hegyi), date © ANCPI", "surveys": {"LAKI II, from Mapterhorn": "LAKI II, prin Mapterhorn"},
 
@@ -138,11 +133,9 @@ const WORDS = {
     "card": "semnal {level}\n{size}", "high": "{h} m înălțime", "wide": "{d} m diametru", "across": "circa {d} m", "about": "circa {v}",
     "none": "Nu s-a găsit nimic.", "nonePart": "Nu s-a găsit nimic în partea scanată.", "nothing": "Aici nu există date de teren.",
     "partly": "Scanarea a fost oprită înainte de a acoperi toată zona.", "nodata": "Pentru {a} din {b} km² nu există date de teren; nu au fost scanați.", "failed": "{a} din {b} km² nu au putut fi descărcați și nu au fost scanați.",
-    "silent": "Repertoriul Arheologic Național nu a răspuns.",
 
-    "facts": {"strength": "Semnal", "rate": "Alarme false", "size": "Dimensiune", "height": "Înălțime", "base": "Diametru", "altitude": "Altitudine", "commune": "Localizare", "site": "Sit înscris", "here": "În același loc", "terrain": "Model de teren"},
-    "chance": "1 la {k} km²", "rarer": "niciuna pe {k} km²", "away": "la {d} m", "known": "În RAN: {name}", "near": "la {d} m de {name}",
-    "unplaced": "coordonate neprecizate", "unnamed": "Sit fără denumire", "marked": "tumul marcat pe harta RAN",
+    "facts": {"strength": "Semnal", "rate": "Alarme false", "size": "Dimensiune", "height": "Înălțime", "base": "Diametru", "altitude": "Altitudine", "commune": "Localizare", "here": "În același loc", "terrain": "Model de teren"},
+    "chance": "1 la {k} km²", "rarer": "niciuna pe {k} km²",
     "back": "Închidere", "before": "Locul anterior", "after": "Locul următor", "copy": "Copiere", "copied": "Copiat", "googleMaps": "Deschidere în Google Maps",
     "turn": "Locul în 3D", "times": "exagerare verticală × {x}", "larger": "Mărire", "smaller": "Închidere", "picture": "Salvare ca imagine",
     "winds": "N NNE NE ENE E ESE SE SSE S SSV SV VSV V VNV NV NNV", "step": "echidistanța curbelor de nivel {d} m", "profile": "profil: exagerare verticală × {x}", "lit": "iluminare dinspre {d}",
@@ -165,7 +158,7 @@ const WORDS = {
     },
 
     "tables": {
-      "places": "Locuri", "about": "Despre", "scan": "Scanare", "line": "{kind}, semnal {level}, {size}", "measured": "măsurate", "approximate": "aproximative", "marked": "tumul marcat pe harta RAN",
+      "places": "Locuri", "about": "Despre", "scan": "Scanare", "line": "{kind}, semnal {level}, {size}", "measured": "măsurate", "approximate": "aproximative",
       "columns": {
         "nr": "M: tumuli, E: incinte; fiecare de la semnalul cel mai puternic la cel mai slab",
         "tip": "Tipul, după forma din relief",
@@ -187,16 +180,13 @@ const WORDS = {
         "crs": "Sistemul de coordonate pentru est și nord",
         "comuna": "Comuna sau orașul",
         "judet": "Județul",
-        "siruta": "Codul SIRUTA al comunei",
-        "cod_ran": "Repertoriul Arheologic Național: codul sitului înscris aflat la cel mult 250 m",
-        "denumire_ran": "Denumirea sitului",
-        "distanta_ran_m": "Distanța până la sit, 0 în interiorul limitelor lui"
+        "siruta": "Codul SIRUTA al comunei"
       },
       "score": "scor",
-      "rows": {"area": "Zona", "borders": "Limite", "scanned": "Suprafață scanată", "date": "Data", "terrain": "Teren", "mounds": "Căutarea tumulilor", "enclosures": "Căutarea incintelor", "sites": "Situri înscrise"},
+      "rows": {"area": "Zona", "borders": "Limite", "scanned": "Suprafață scanată", "date": "Data", "terrain": "Teren", "mounds": "Căutarea tumulilor", "enclosures": "Căutarea incintelor"},
       "borders": "{west}–{east} E, {south}–{north} N, Stereo 70 (EPSG:3844)", "scanned": "{a} din {b} km²", "own": "Model de teren propriu: {name}", "and": " și ",
       "ancpi": "ANCPI, {surveys}, 0,5 m, citit în celule de 2 m", "shaded": "RO-LiDAR GeoQuickView (A. Hegyi), date ANCPI, {a}: altitudini reconstituite din imagini cu relief umbrit",
-      "model": "model {v}. {study}", "register": "Repertoriul Arheologic Național (RAN), Institutul Național al Patrimoniului"
+      "model": "model {v}. {study}"
     }
   }
 };

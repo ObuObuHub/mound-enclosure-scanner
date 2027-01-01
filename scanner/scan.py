@@ -162,7 +162,7 @@ class Scan:
             result = kept(folder, self._name(piece) + ".json")
             if result and result["content"] == CONTENT:
                 self.results[piece] = result
-        self.name, self.sites = kept(folder, "name.json") or "", kept(folder, "register.json")      # registered sites, once asked
+        self.name = kept(folder, "name.json") or ""
         if name and name != self.name:
             self.name = name
             self._keep("name.json", name)
@@ -193,12 +193,12 @@ class Scan:
         return follow(self.work(), self._answer)
 
     def _answer(self, name, *about):
-        """What the work asks for: terrain, registered sites, or what a network says."""
+        """What the work asks for: terrain, or what a network says."""
         if name in ("tiles", "pictures", "listing"):
             return self.tiles.answer(name, *about)
         if name == "rest":
             return None
-        return record.fetch(name, *about) if name == "register" else self.searches[self.step].answer(name, *about)
+        return self.searches[self.step].answer(name, *about)
 
     def work(self):
         """Scan what is not finished yet, in steps. Returns True when everything is done, False when stopped."""
@@ -216,8 +216,6 @@ class Scan:
                 with self._lock:
                     self.results[piece], self._piece = result, None
                     self._fresh.add(piece)
-            if self.sites is None:
-                yield from self._ask_register()
             self.state = "done"
             return True
         except Stopped:
@@ -321,15 +319,6 @@ class Scan:
                                     "altitude": None if np.isnan(height) else round(float(height), 1), "lidar": self._about(area, e, n)})
         return signals
 
-    def _ask_register(self):
-        """The registered sites of the scanned ground and a little around it; kept only when the register answered."""
-        w, s, e, n = self.box
-        try:
-            self.sites = (yield from record.asking(w - record.NEAR, s - record.NEAR, e + record.NEAR, n + record.NEAR)) if self.romania else []
-            self._keep("register.json", self.sites)
-        except record.RegisterError as error:
-            print(f"the register of archaeological sites did not answer: {error}", flush=True)
-
     # ── what is known so far ─────────────────────────────────────────────────────────────────────────────────────
     def found(self):
         """Places found so far, of each kind from the strongest down."""
@@ -383,12 +372,12 @@ class Scan:
         return {**first, **{k: middle[k] for k in ("e", "n", "radius", "altitude", "lidar")}, "kind": "enclosure", "shape": shape, "also": also, "level": LEVELS[level(first)][0]}
 
     def _known(self, p, i):
-        """A place with its number, its position on other maps, its commune and the registered site at it or near it."""
+        """A place with its number, its position on other maps and its commune."""
         lon, lat = pictures.to_wgs.transform(p["e"], p["n"])
         x, y = self._theirs(p["e"], p["n"]) if self._theirs else (p["e"], p["n"])
-        where, site = record.commune_at(p["e"], p["n"]), self.sites and record.nearest(self.sites, p["e"], p["n"])
+        where = record.commune_at(p["e"], p["n"])
         return dict(p, id=i, here=[], lat=round(lat, 6), lon=round(lon, 6), x=round(x), y=round(y), crs=self.system or "Stereo 70", commune=where and where.name,
-                    county=where and where.county, siruta=where and where.siruta, site=site or None)
+                    county=where and where.county, siruta=where and where.siruta)
 
     def ground(self):
         """km2 asked for, scanned, without terrain data and not downloaded; the resolution of the terrain model in m, that of the largest part
@@ -466,7 +455,7 @@ class Scan:
 
     @functools.cached_property
     def romania(self):
-        """Does any of it lie in Romania, where communes, registered sites and the old map are known?"""
+        """Does any of it lie in Romania, where communes and the old map are known?"""
         return in_romania(self.box)
 
 
