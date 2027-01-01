@@ -31,6 +31,9 @@ def page(given):
             return f.read()
     html = re.sub(r'<link rel="stylesheet" href="([\w.]+)">', lambda m: f"<style>{inside(m[1])}</style>", inside("index.html"))
     html = re.sub(r'<script src="([\w.]+)"></script>', lambda m: f"<script>{inside(m[1])}</script>", html)
+    # the 3D reads its ground in a worker, which a page of one file has to hold as text
+    with open(os.path.join(HERE, "browser", "heights.json"), encoding="utf-8") as f:
+        given = {**given, "terrain": inside("stereo.js") + inside("terrain.js"), "heights": json.load(f)}
     before, mark, after = html.partition("/*GIVEN*/null")
     if not mark:
         raise ValueError("index.html has no place for what it is given")

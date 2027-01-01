@@ -1,7 +1,7 @@
 // The scanner in the browser. Python runs here (Pyodide) with the files of this folder; ONNX Runtime answers for the networks, on the
 // graphics card where the browser lets it, and circles.wasm counts the votes for circles of ditch.
 const PYTHON = 'https://cdn.jsdelivr.net/pyodide/v314.0.8/full/', NETWORKS = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/', HOME = new URL('..', import.meta.url).href;
-const FILES = '__init__ app enclosures export measure mounds own pictures record relief scan shaded steps tiles'.split(' ').map(n => n + '.py').concat('communes.npz', 'resolution.geojson', 'names.json', 'strips.json', 'west.json', 'index.html', 'leaflet.js', 'leaflet.css', 'words.js', 'detail.js', 'country.js', 'years.js', 'ground.js');
+const FILES = '__init__ app enclosures export measure mounds own pictures record relief scan shaded steps tiles'.split(' ').map(n => n + '.py').concat('communes.npz', 'resolution.geojson', 'names.json', 'strips.json', 'west.json', 'index.html', 'leaflet.js', 'leaflet.css', 'words.js', 'detail.js', 'country.js', 'years.js', 'stereo.js', 'shapes.js', 'chart.js', 'view.js', 'site.js', 'terrain.js', 'browser/heights.json');
 const ENGINE = ['engine.py', 'mounds.json', 'enclosures.json', 'heights.json'];
 const wait = ms => new Promise(go => setTimeout(go, ms));
 const tell = (what, more) => postMessage({tell: what, ...more});
@@ -144,7 +144,7 @@ async function begin() {
   python = py;
   card = self.name !== 'phone' && !!(navigator.gpu && await navigator.gpu.requestAdapter().catch(() => null));
   const fs = python.FS;
-  fs.mkdirTree('/home/scanner'); parts.forEach((b, i) => fs.writeFile('/home/scanner/' + FILES[i], b)); ENGINE.forEach((n, i) => fs.writeFile('/home/' + n, code[i])); fs.mkdirTree(SCANS);
+  fs.mkdirTree('/home/scanner/browser'); parts.forEach((b, i) => fs.writeFile('/home/scanner/' + FILES[i], b)); ENGINE.forEach((n, i) => fs.writeFile('/home/' + n, code[i])); fs.mkdirTree(SCANS);
   try { await restore((await kept(s => s.getAllKeys())).filter(k => NOTES.test(k))); } catch (e) { lost(e); }
   python.runPython('import sys; sys.path.insert(0, "/home")');
   engine = python.pyimport('engine').begin({network, circles, rest, files, keep, writing, written, recall, forget, open, piece: PIECE, cutting: share => tell('cutting', {share})});

@@ -49,6 +49,8 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #app:not([data-room=result]):not([data-room=place]) .ruler { display: none; }
 #app #hues { height: 42px; border: 0; border-radius: 21px; display: flex; align-items: center; gap: 8px; padding: 0 16px 0 13px; color: var(--soft); }
 #app .hues[aria-pressed=true] { color: var(--ink); }
+#app #raise { height: 42px; border: 0; border-radius: 21px; display: flex; align-items: center; gap: 7px; padding: 0 16px 0 12px; }
+#app #raise[hidden] { display: none; }
 .leaflet-container .leaflet-control-attribution { font-size: 11px; }
 .leaflet-container img.leaflet-tile { width: 257px !important; height: 257px !important; mix-blend-mode: normal; }        /* tiles overlap by a pixel: no lines between them at any zoom */
 .leaflet-bottom.leaflet-left { right: var(--aside); }
@@ -163,8 +165,8 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #app .card { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 0 14px; align-items: center; width: 100%; height: auto; padding: 10px 16px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; text-align: left; font-weight: 400; white-space: normal; }
 #app .card:hover { background: var(--shade); }
 .card canvas { width: 84px; height: 84px; display: block; border-radius: 3px; background: var(--relief); }
-#app .card b svg, #place h2 svg { margin: 0; flex: none; }
-.card b, #place h2 { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 18px; line-height: 1.2; }
+#app .card b svg, #app .title h2 svg { margin: 0; flex: none; }
+.card b, #panel h2 { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 18px; line-height: 1.2; }
 .card span { color: var(--soft); display: block; white-space: pre-line; }
 #none { padding: 20px 16px; font-size: 18px; font-weight: 600; }
 #app:not(.sheet) .card:last-child { border-bottom: 0; }
@@ -172,15 +174,24 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 /* a place: the same ground as relief, military map, satellite picture and in 3D, and beside them what is known of it */
 #app:not(.sheet)[data-room=place] { --aside: 0px; grid-template-columns: minmax(0, 1fr) 372px; }
 #app:not(.sheet)[data-room=place] #panel { position: static; width: auto; max-height: none; border-radius: 0; box-shadow: none; }
-[data-room=place] #left { display: grid; grid: repeat(2, minmax(0, 1fr)) / auto-flow minmax(0, 1fr); gap: 4px; }
+[data-room=place] #left { display: grid; grid: repeat(2, minmax(0, 1fr)) / repeat(2, minmax(0, 1fr)); gap: 4px; }
 [data-room=place] #map { position: relative; inset: auto; }
-[data-views="3"] #map, [data-views="2"] :is(#map, #solid) { grid-row: span 2; }
+[data-room=place] .under { visibility: hidden; }         /* not in sight, but the others still go by it */
 .view { position: relative; min-width: 0; min-height: 0; overflow: hidden; background: var(--shade); }
 .view .chart { position: absolute; inset: 0; background: var(--relief); font: inherit; z-index: 0; cursor: crosshair; }
 .view { container-type: inline-size; }
 .caption { position: absolute; left: 10px; top: 10px; z-index: 1; display: flex; align-items: flex-start; max-width: calc(100% - 128px); pointer-events: none; }
-#solid .caption { max-width: none; }
-.caption > span { position: relative; z-index: 1; height: 34px; line-height: 34px; padding: 0 14px; border-radius: 17px; background: #fff; font-weight: 500; white-space: nowrap; box-shadow: 0 1px 5px rgba(31,40,45,.4); }
+#solid:not(.corner) .caption { max-width: none; }
+#app .caption > button { position: relative; z-index: 1; display: flex; align-items: center; gap: 7px; min-width: 0; height: 34px; padding: 0 11px 0 14px; border: 0; border-radius: 17px; box-shadow: 0 1px 5px rgba(31,40,45,.4); pointer-events: auto; }
+.caption > button > span:first-child { overflow: hidden; text-overflow: ellipsis; }
+#app .caption > button svg { flex: none; margin: 0; }
+/* under the title of a view, all that it can show */
+#kinds { position: absolute; z-index: 3; display: grid; padding: 4px; border-radius: 18px; background: #fff; box-shadow: 0 2px 10px rgba(31,40,45,.45); }
+#app #kinds button { display: flex; align-items: center; justify-content: space-between; gap: 20px; height: 34px; padding: 0 12px; border: 0; border-radius: 15px; background: none; }
+#app #kinds button:hover { background: var(--relief); }
+#app #kinds button[aria-checked=true] { background: var(--ink); color: #fff; }
+#kinds small { font-size: 14px; font-weight: 400; color: var(--soft); }
+#kinds [aria-checked=true] small { color: inherit; }
 /* behind a title, what else the view can show */
 .tab { display: flex; align-items: center; margin: 1px 0 0 -17px; padding: 2px 3px 2px 20px; border-radius: 0 16px 16px 0; background: #fff; box-shadow: 0 1px 5px rgba(31,40,45,.4); pointer-events: auto; }
 .tab > span { display: flex; flex-wrap: wrap; align-items: center; }
@@ -201,27 +212,30 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 @media (max-width: 1180px) { #app:not(.sheet, .slim, [data-room=place]) #top { right: calc(112px + var(--aside)); } #app.folded:not(.sheet, .slim, [data-room=place]) #top { right: 484px; } }
 .sheet:not(.phone):is([data-room=find], [data-room=choose]) #hues { width: 42px; padding: 0; gap: 0; justify-content: center; font-size: 0; }
 .sheet:not(.phone):has(#hues:not(.none)) #find { width: calc(100% - 344px); }
+.sheet:not(.phone):has(#raise:not([hidden])) #find { width: calc(100% - 424px); }
 #views { position: relative; z-index: 1; }
 .beside { display: flex; align-items: center; width: 0; box-shadow: none !important; }         /* takes no room: the switch stays in the middle */
 .beside .tab { flex: none; margin: 0 0 0 -27px; padding: 4px 5px 4px 24px; border-radius: 0 19px 19px 0; }
 @media (min-width: 1201px) { .beside .tab { max-width: calc(50vw - 170px); } }
 @media (max-width: 1200px) { .beside .tab > span { position: absolute; left: 50%; top: calc(100% + 8px); transform: translateX(-50%); width: max-content; max-width: calc(100% - 220px); padding: 2px 3px; border-radius: 16px; background: #fff; box-shadow: 0 1px 5px rgba(31,40,45,.4); } }
 #solid:has(> .lost) .tab { display: none; }
-#app:not([data-room=place]) :is(.view, .caption), [data-room=place]:not(.large) #top, [data-room=place] .leaflet-control-zoom { display: none; }
+#app:not([data-room=place]) :is(.view, .caption, #kinds), [data-room=place] #top, [data-room=place] .leaflet-control-zoom { display: none; }
 .cross { pointer-events: none !important; }
 .cross::before, .cross::after { content: ""; position: absolute; background: #fff; box-shadow: 0 0 0 1px var(--ink); }
 .cross::before { left: -11px; top: -1px; width: 22px; height: 2px; }
 .cross::after { left: -1px; top: -11px; width: 2px; height: 22px; }
 #place { overflow-y: auto; overscroll-behavior: contain; flex: 1; min-height: 0; padding: 0 16px 16px; }
-#place .title { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 10px 0; background: #fff; }
-#place h2 { flex: 1; min-width: 0; font-size: 20px; }
-#app #place .title button { width: 40px; padding: 0; border-color: transparent; }
-#app #place .title button:disabled { opacity: .3; }
+#panel .title { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 6px; padding: 10px 0; background: #fff; }
+#work .title { padding: 10px 16px 6px; }
+#panel .title h2 { flex: 1; min-width: 0; font-size: 20px; }
+#app .title button { width: 40px; padding: 0; border-color: transparent; }
+#app .title button:disabled { opacity: .3; }
 #place dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 16px; margin: 14px 0 10px; }
 #place dt { color: var(--soft); }
 #place dd { margin: 0; font-variant-numeric: tabular-nums; }
 #app #place dd .link { height: auto; padding: 0; }
 #app .copy { height: 24px; width: 28px; padding: 0; border: 0; background: none; vertical-align: -5px; color: var(--ditch); }
+.profile:not(:empty) { min-height: 40px; }
 .profile svg { display: block; width: 100%; }
 .profile text { font-size: 13px; fill: var(--soft); }
 #strip { display: grid; grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 6px; margin-top: 16px; max-height: 236px; overflow-y: auto; }
@@ -229,27 +243,128 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #strip canvas { width: 100%; aspect-ratio: 1; border-radius: 3px; background: var(--relief); }
 #strip button[aria-current=true] canvas { outline: 3px solid var(--ink); outline-offset: -3px; }
 
-/* in 3D: beside the maps, or opened large in their place */
-#app .scene { position: absolute; inset: 0; overflow: hidden; background: var(--shade); }
-#app .scene canvas { position: absolute; inset: 0; width: 100%; height: calc(100% - 26px); cursor: grab; touch-action: none; }
-#app .scene canvas:active { cursor: grabbing; }
-#app .scene > b { position: absolute; transform: translate(-50%, -50%); pointer-events: none; font-weight: 600; }
-#app .scene > .side { font-size: 14px; font-weight: 400; color: var(--soft); }
-#app .scene .note { position: absolute; left: 50%; top: 12px; transform: translateX(-50%); }
-#app .scene .times { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
-#app .scene .times input { width: 110px; height: auto; margin: 0; accent-color: var(--bank); cursor: pointer; }
-#app .scene .tools { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
-#app .scene .tools button { width: 34px; height: 34px; padding: 0; border-color: var(--line); }
-#app [data-views="2"] #solid .tools { right: 112px; }
-#app .scene .credit { position: absolute; right: 0; bottom: 0; font-size: 11px; padding: 0 5px; }
-#solid .credit { display: none; }
-#left > .scene { z-index: 1; }
-#app #left > .scene canvas { height: calc(100% - 52px); }
-#app #left > .scene .tools { left: 12px; right: auto; top: calc(12px + env(safe-area-inset-top)); flex-direction: row-reverse; gap: 8px; }
-#app #left > .scene .tools button { width: 44px; height: 44px; }
-#app #left > .scene .times { left: 0; right: 0; bottom: 0; height: 52px; justify-content: center; font-size: 16px; color: var(--ink); background: #fff; border-top: 1px solid var(--line); }
-#app #left > .scene .times input { width: min(280px, 40%); }
-#app #left > .scene .credit { bottom: 52px; }
+/* in 3D: beside the maps */
+.scene { position: absolute; inset: 0; overflow: hidden; background: var(--shade); }
+.scene > canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#app .scene > canvas:first-of-type { cursor: grab; touch-action: none; outline-offset: -3px; }
+#app .scene > canvas:first-of-type:active { cursor: grabbing; }
+#app .scene > .held { outline: none; }
+.scene > .notes { pointer-events: none; }
+.scene.waiting > canvas { opacity: .22; pointer-events: none; }        /* the place before, while the next one comes */
+.float { box-shadow: 0 1px 5px rgba(31,40,45,.4); background: #fff; }
+#solid .times { position: absolute; left: 0; right: 0; bottom: 6px; display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 14px; color: var(--soft); font-variant-numeric: tabular-nums; }
+#app #solid .times input { width: 110px; height: auto; margin: 0; accent-color: var(--bank); cursor: pointer; }
+#solid .tools { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
+#app #solid .tools button { width: 34px; height: 34px; padding: 0; border-color: var(--line); }
+#solid.corner .tools { top: 62px; }        /* below the languages */
+#solid :is(.split, .key, .credit, .spot, .rule) { display: none; }
+.word { position: absolute; left: 50%; top: 52px; transform: translateX(-50%); z-index: 3; border-radius: 4px; padding: 9px 14px; display: flex; align-items: center; gap: 14px; max-width: calc(100% - 40px); }
+.word.alarm { color: var(--alarm); }
+#app .word button { height: 32px; }
+.word i { width: 15px; height: 15px; flex: none; border-radius: 50%; border: 2.5px solid var(--line); border-top-color: var(--bank); animation: round 1s linear infinite; }
+@keyframes round { to { transform: rotate(1turn); } }
+/* in 3D in the place of the maps: a table to work at, with its panel */
+#app:not(.sheet)[data-room=site] { --aside: 0px; grid-template-columns: minmax(0, 1fr) 372px; }
+#app:not(.sheet)[data-room=site] #panel { position: static; width: auto; max-height: none; border-radius: 0; box-shadow: none; border-left: 1px solid var(--line); }
+#app:not([data-room=site]) #bench, [data-room=site] .leaflet-control-container { display: none; }
+#bench { position: absolute; inset: 0; z-index: 1; display: grid; grid: minmax(0, 1fr) auto / minmax(0, 1fr); background: var(--shade); }
+#bench .scene { position: relative; inset: auto; min-width: 0; min-height: 0; }
+#bench .word { top: 66px; }
+[data-room=site] #top { left: 96px; right: 112px; flex-wrap: nowrap; }
+[data-room=site] .beside { width: auto; }
+.draw { position: absolute; left: 12px; top: 12px; z-index: 2; display: grid; gap: 10px; }
+.draw > div { display: grid; border-radius: 8px; overflow: hidden; }
+#app .draw button { width: 72px; height: 54px; padding: 6px 0 4px; border: 0; border-radius: 0; font-size: 13.500px; line-height: 1.1; display: grid; align-content: space-between; justify-items: center; }
+#app .draw button + button { border-top: 1px solid var(--line); }
+#app .draw button:hover { background: var(--shade); }
+#app .draw button[aria-pressed=true] { background: var(--ink); color: #fff; }
+.split { position: absolute; top: 0; bottom: 0; width: 0; z-index: 1; touch-action: none; -webkit-user-select: none; user-select: none; cursor: ew-resize; }
+.split::before { content: ""; position: absolute; top: 0; bottom: 0; left: -1.5px; width: 3px; background: #fff; box-shadow: 0 0 0 1px rgba(31,40,45,.55); }
+.split::after { content: ""; position: absolute; top: 0; bottom: 0; left: -14px; width: 28px; }
+.split.shut::before { display: none; }
+.split.shut::after { left: -34px; width: 34px; top: calc(50% - 30px); bottom: calc(50% - 30px); }
+.split i { position: absolute; left: -18px; top: calc(50% - 18px); width: 36px; height: 36px; border-radius: 8px; background: var(--ink); color: #fff; box-shadow: 0 0 0 1.5px #fff, 0 1px 6px rgba(31,40,45,.5); display: grid; place-items: center; }
+.split.shut i { left: -32px; border-radius: 8px 0 0 8px; }
+#app .split:focus-visible { outline: none; }
+.split:focus-visible i { outline: 3px solid var(--ditch); }
+.scene .key { position: absolute; left: 12px; bottom: 12px; z-index: 1; display: flex; align-items: center; gap: 4px; padding: 5px 4px 4px; border-radius: 6px; font-size: 13px; font-variant-numeric: tabular-nums; color: var(--soft); }
+.scene .key > div { display: grid; gap: 1px; width: 236px; }
+.scene .key canvas { width: 100%; height: 9px; border-radius: 2px; }
+.scene .key div > span { position: relative; height: 16px; line-height: 16px; }
+.scene .key b { position: absolute; transform: translateX(-50%); font-weight: 400; white-space: nowrap; }
+#app .scene .key button { width: 26px; height: 28px; padding: 0; border: 0; background: none; color: var(--soft); }
+.scene .spot { position: absolute; right: 12px; bottom: 12px; z-index: 1; padding: 4px 10px; border-radius: 6px; font-size: 14px; font-variant-numeric: tabular-nums; white-space: pre; }
+.scene .rule { position: absolute; right: 12px; bottom: 50px; z-index: 1; display: flex; align-items: flex-end; gap: 12px; pointer-events: none; }
+.scene .rule i { line-height: 0; }
+.scene .rule b { border: 2px solid var(--ink); border-top: 0; padding: 0 0 1px; background: rgba(255,255,255,.86); font-size: 13px; line-height: 16px; font-weight: 600; text-align: center; white-space: nowrap; }
+.scene .credit { position: absolute; left: 318px; bottom: 12px; z-index: 1; max-width: calc(100% - 550px); padding: 2px 7px; border-radius: 4px; background: rgba(255,255,255,.82); font-size: 11.500px; line-height: 1.25; }
+.scene .credit:empty { display: none; }
+@media (min-width: 1000px) { .scene .key[hidden] + .credit { left: 12px; max-width: calc(100% - 236px); } }
+@media (min-width: 1000px) and (max-width: 1180px) { .scene .key:not([hidden]) + .credit { left: 12px; bottom: 60px; max-width: calc(100% - 236px); } }
+.dock { position: relative; border-top: 1px solid var(--line); background: #fff; display: grid; grid: auto 164px / minmax(0, 1fr); z-index: 2; }
+.dock dl { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 5px 26px; margin: 0; padding: 9px 56px 0 16px; }
+.dock dl > div { display: grid; }
+.dock dt { font-size: 13px; line-height: 1.2; color: var(--soft); }
+.dock dd { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 600; font-variant-numeric: tabular-nums; }
+#app .dock > button { position: absolute; right: 8px; top: 8px; width: 38px; height: 38px; padding: 0; border-color: transparent; }
+.graph { position: relative; min-height: 0; }
+.graph small { position: absolute; right: 30px; top: -2px; font-size: 13px; color: var(--soft); pointer-events: none; }
+.graph > svg { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; touch-action: none; -webkit-user-select: none; user-select: none; outline-offset: -3px !important; }
+.graph text { font-size: 13px; font-weight: 400; fill: var(--soft); font-variant-numeric: tabular-nums; }
+.graph .said { font-weight: 600; font-size: 14px; fill: var(--ink); }
+.graph g:not(.live) .said { stroke: rgba(255,255,255,.9); stroke-width: 3.500px; paint-order: stroke; stroke-linejoin: round; }
+.graph .busy g:not(.live) :is(.most, .said) { visibility: hidden; }
+.graph .rule { stroke: #e3e7e6; fill: none; } .graph :is(.tick, .foot) { stroke: var(--edge); fill: none; }
+.graph .earth { fill: #e6e8e5; } .graph .bank { fill: #eb6841; opacity: .78; } .graph .ditch { fill: #4570db; opacity: .72; }
+.graph .top { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linejoin: round; }
+.graph :is(.chord, .most) { fill: none; stroke: var(--soft); stroke-width: 1.5; stroke-dasharray: 6 4; } .graph .most { stroke: var(--ink); stroke-dasharray: none; }
+.graph .cross { stroke: var(--soft); } .graph .legs { fill: none; stroke: var(--ink); stroke-width: 1.6; }
+.graph circle { fill: #ffe100; stroke: var(--ink); stroke-width: 1.6; } .graph rect { fill: rgba(255,255,255,.95); stroke: var(--line); }
+#work { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+#work .facts { padding: 0 16px; color: var(--soft); font-variant-numeric: tabular-nums; }
+#work .facts dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; margin: 3px 0 0; }
+#work .facts dd { margin: 0; color: var(--ink); white-space: pre; }
+.sizes, .lights { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
+.sizes { margin: 11px 16px 14px; }
+#work .facts:has(+ .sizes[hidden]) { padding-bottom: 14px; }
+#app :is(.sizes, .lights) button { height: 34px; padding: 0; font-size: 15px; border-radius: 17px; border-color: var(--line); }
+#app :is(.sizes, .lights) button[aria-checked=true] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.ground { padding: 11px 16px 14px; border-top: 1px solid var(--line); display: grid; grid-template-columns: auto minmax(60px, 1fr) 78px; gap: 5px 12px; align-items: center; }
+.ground:empty { display: none; }
+#app .ground .lights { grid-column: 1 / -1; grid-template-columns: 5fr 5fr 6fr; grid-auto-flow: row; margin: 0 0 5px; }
+.ground label { white-space: nowrap; }
+.ground output { text-align: right; font-variant-numeric: tabular-nums; color: var(--soft); white-space: nowrap; }
+#app .ground input { width: 100%; height: 22px; margin: 0; padding: 0; border: 0; -webkit-appearance: none; appearance: none; background: none; cursor: pointer; }
+.ground input::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: #c9d0cd; }
+.ground input::-moz-range-track { height: 4px; border-radius: 2px; background: #c9d0cd; }
+.ground input::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border: 0; border-radius: 50%; background: var(--ink); }
+.ground input::-moz-range-thumb { width: 16px; height: 16px; border: 0; border-radius: 50%; background: var(--ink); }
+#app .ground [role=switch] { justify-self: start; position: relative; width: 38px; height: 22px; padding: 0; border-radius: 11px; border: 1.5px solid var(--edge); background: var(--edge); }
+.ground [role=switch]::after { content: ""; position: absolute; left: 2px; top: 1.500px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+#app .ground [role=switch][aria-pressed=true] { background: var(--ink); border-color: var(--ink); }
+.ground [aria-pressed=true]::after { transform: translateX(15px); }
+.drawn { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; border-top: 1px solid var(--line); }
+.drawn > div { border-bottom: 1px solid var(--line); }
+.drawn .row { display: flex; align-items: center; padding: 0 8px 0 16px; }
+#app .drawn .pick { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; height: 42px; padding: 0; border: 0; background: none; text-align: left; font-weight: 400; }
+#app .drawn .pick svg { margin: 0; flex: none; color: var(--soft); }
+.drawn .pick > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.drawn .on { background: var(--shade); }
+#app .drawn input { flex: 1; min-width: 0; height: 32px; margin: 5px 0; padding: 0 8px; border-color: var(--line); font-weight: 600; }
+#app .drawn .off { width: 36px; padding: 0; border: 0; background: none; color: var(--soft); }
+.drawn .far .pick { color: var(--soft); }
+#app .drawn .bring { display: flex; align-items: center; gap: 10px; width: 100%; height: 42px; padding: 0 16px; border: 0; border-radius: 0; background: none; color: var(--soft); font-weight: 400; }
+#app .drawn .bring:hover { background: var(--shade); color: var(--ink); }
+#app .drawn .bring svg { margin: 0; }
+.drawn dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px 14px; margin: 0; padding: 2px 16px 12px; }
+.drawn dt { color: var(--soft); }
+.drawn dd { margin: 0; text-align: right; font-weight: 500; font-variant-numeric: tabular-nums; }
+.save { position: relative; padding: 12px 16px; border-top: 1px solid var(--line); }
+.save summary { list-style: none; cursor: pointer; height: 42px; line-height: 42px; text-align: center; border-radius: 4px; background: var(--bank); color: #fff; font-weight: 600; }
+.save summary::-webkit-details-marker { display: none; }
+.save > div { position: absolute; left: 16px; right: 16px; bottom: 60px; z-index: 5; display: grid; background: #fff; border-radius: 6px; box-shadow: 0 3px 16px rgba(31,40,45,.35); overflow: hidden; }
+#app .save div button { border: 0; border-radius: 0; text-align: left; height: 40px; padding: 0 16px; }
+#app .save div button:hover { background: var(--shade); }
 
 /* on a tablet held upright and on a phone the map takes the screen, and the panel rises from below only as high as what it holds */
 #app.sheet { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
@@ -288,7 +403,7 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 #app.phone #ages button { height: 30px; padding: 0 11px; }
 .phone #ages span { display: none; }
 #app.phone #views button { height: 32px; padding: 0 11px; }
-#app.phone #hues { height: 38px; }
+#app.phone :is(#hues, #raise) { height: 38px; }
 .phone #say { padding: 12px; gap: 10px; }
 .phone .go { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .phone #earlier, .phone #more { padding-left: 12px; padding-right: 12px; }
@@ -304,7 +419,7 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 .phone #place { display: block; padding: 0 12px 16px; }
 .phone #place dl { margin-top: 14px; }
 :is(.phone, .slim) .caption { left: 6px; top: 6px; }
-:is(.phone, .slim) .caption > span { height: 28px; line-height: 28px; padding: 0 10px; font-size: 14px; }
+#app:is(.phone, .slim) .caption > button { height: 28px; padding: 0 8px 0 10px; gap: 5px; font-size: 14px; }
 :is(.phone, .slim) .caption .tab { margin-top: 0; padding: 0 1px 0 17px; }
 #app:is(.phone, .slim) .caption .tab button { padding: 0 4px; }
 #app.phone .more > :nth-last-child(2) { margin-right: 3px; }
@@ -318,29 +433,48 @@ html:has(#app.cell), body:has(#app.cell) { height: auto; }
 }
 @container (max-width: 260px) { .caption .tab .more i { display: none; } }
 @container (max-width: 185px) { .caption .tab .more b { display: none; } #app.phone .caption .tab > span[role=radiogroup] button { padding: 0 2px; } }
-@container (max-width: 200px) { .phone [data-views="3"] .caption > span { padding: 0 6px; font-size: 13px; } .phone [data-views="3"] .caption .tab { padding-left: 15px; } #app.phone [data-views="3"] .caption .tab .more { min-width: 25px; padding: 0 2px; } }        /* beside the languages */
+@container (max-width: 200px) { #app.phone .corner .caption > button { padding: 0 5px 0 8px; font-size: 13px; } .phone .corner .caption .tab { padding-left: 15px; } #app.phone .corner .caption .tab .more { min-width: 25px; padding: 0 2px; } }
+@container (max-width: 330px) { #app #solid.corner .caption .tab { position: absolute; left: 0; top: calc(100% + 6px); margin: 0; padding: 2px 3px; border-radius: 16px; } #app #solid.corner .tools { top: 76px; } }
+.phone .corner.caption, .phone .corner .caption { max-width: calc(100% - 74px); }        /* beside the languages */
 @media (max-width: 379px) { .beside .more b { display: none; } }
 .phone .beside .tab > span { left: auto; right: 0; transform: none; max-width: calc(100% - 112px); }
 .phone .beside .more i { display: none; }
 #app.phone #solid .tools { right: 6px; top: 6px; }
-#app:is(.phone, .slim) [data-views="2"] #solid .tools { right: 84px; top: 6px; }
+#app:is(.phone, .slim) #solid.corner .tools { top: 48px; }
 #app.phone #solid :is(.keep, .times input) { display: none; }
-#app.phone #left > .scene .tools { top: calc(56px + env(safe-area-inset-top)); }
-/* one place opened large has the whole screen */
-#app.large[data-room] { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }
-.large #panel, #app.large #hues { display: none; }
-.large :is(.view, .caption) { visibility: hidden; }
-.large #views:not(:has([data-name=satellite])) { display: none; }
+/* the 3D in the place of the maps: its panel below it, or beside a narrow picture */
+[data-room=site] #views:not(:has([data-name=satellite])) { display: none; }
+#app.sheet[data-room=site] { grid-template-rows: minmax(0, 58fr) minmax(0, 42fr); }
+.sheet[data-room=site] #panel { max-height: none; overflow-y: auto; }
+.sheet #work { display: block; } .sheet .drawn { overflow: visible; } .sheet .save > div { grid-template-columns: 1fr 1fr; }
+:is(.sheet, .slim)[data-room=site] #top { left: 76px; right: 8px; top: calc(8px + env(safe-area-inset-top)); justify-content: flex-end; flex-wrap: wrap; gap: 6px; }
+:is(.sheet, .slim)[data-room=site] #flags { top: auto; bottom: 44px; right: 8px; padding: 2px; }
+:is(.sheet, .slim) .draw { left: 8px; top: calc(8px + env(safe-area-inset-top)); }
+#app:is(.sheet, .slim) .draw button { width: 58px; height: 48px; font-size: 12px; }
+:is(.sheet, .slim) .scene .spot { display: none; }
+:is(.sheet, .slim) .scene .key { left: 8px; bottom: 44px; } :is(.sheet, .slim) .scene .key > div { width: 130px; } :is(.sheet, .slim) .scene .key b:is(:nth-child(2), :nth-child(4)) { display: none; }
+#app:is(.sheet, .slim) .scene .credit { left: 0; right: 0; bottom: 0; max-width: none; border-radius: 0; padding: 2px 8px 3px; font-size: 10.500px; }
+:is(.sheet, .slim) .scene .rule { right: auto; left: 10px; bottom: 90px; }
+:is(.sheet, .slim) .dock { grid-template-rows: auto 136px; } :is(.sheet, .slim) .dock dl { flex-wrap: nowrap; gap: 0 18px; margin-right: 48px; padding-right: 0; overflow-x: auto; } :is(.sheet, .slim) .dock dl > div { flex: none; }
+/* while a profile is shown, there is less room for the rest */
+:is(.sheet, .slim):has(.dock:not([hidden])) :is(.scene .rule, .scene .key, #flags) { display: none; }
+#app.sheet[data-room=site]:has(.dock:not([hidden])) { grid-template-rows: minmax(0, 72fr) minmax(0, 28fr); }
+/* on a phone held across, the panel stands beside the ground */
+@media (max-height: 480px) and (orientation: landscape) { #app.sheet[data-room=site]:not(#_) { grid-template: minmax(0, 1fr) / minmax(0, 1fr) 300px; } #app.sheet .draw button { height: 44px; } #app.sheet:has(.dock:not([hidden])) .draw > :last-child { display: none; } #app.sheet .dock { grid-template-rows: auto 104px; } }
 /* fingers bring the map closer by themselves */
 @media (pointer: coarse) { #app .leaflet-control-zoom { display: none; } }
-@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } .word i { animation: none; } }
 </style>
 <script src="leaflet.js"></script>
 <script src="words.js"></script>
 <script src="detail.js"></script>
 <script src="country.js"></script>
 <script src="years.js"></script>
-<script src="ground.js"></script>
+<script src="stereo.js"></script>
+<script src="shapes.js"></script>
+<script src="chart.js"></script>
+<script src="view.js"></script>
+<script src="site.js"></script>
 </head>
 <body>
 <div id="app">
@@ -398,13 +532,15 @@ fold(); window.addEventListener('resize', fold);
 if (NOTEBOOK) app.classList.add('cell');
 if (ALONE) app.classList.add('alone');
 // what the panel shows
-const ROOMS = {find: ['find', 'say', 'earlier', 'more'], choose: ['find', 'say'], scan: ['say'], result: ['result'], place: ['place']};
+const ROOMS = {find: ['find', 'say', 'earlier', 'more'], choose: ['find', 'say'], scan: ['say'], result: ['result'], place: ['place'], site: []};           // site: a place in 3D, in the stead of its maps
+const inside = () => room === 'place' || room === 'site';
 let room = '', folded = false;           // folded: the list of an open scan is put away
 const choosing = () => room === 'find' || room === 'choose';
 function enter(name) {
-  takeBack(); app.dataset.room = room = name; app.classList.toggle('folded', folded && name === 'result');
+  takeBack(); withdraw(); app.dataset.room = room = name; app.classList.toggle('folded', folded && name === 'result');
   ['find', 'say', 'result', 'place', 'earlier', 'more'].forEach(id => { $(id).hidden = !ROOMS[name].includes(id) || id === 'find' && ALONE || id === 'earlier' && !earlier.length; });
-  map.keyboard[name === 'place' ? 'disable' : 'enable'](); dress();
+  if (bench) bench.panel.hidden = name !== 'site';
+  map.keyboard[inside() ? 'disable' : 'enable'](); dress(); rises();
 }
 let saying = () => [];                   // what `say` shows while the ground is chosen and scanned
 const say = (what = saying) => { saying = what; $('say').replaceChildren(...what().filter(Boolean)); };
@@ -468,9 +604,10 @@ const frames = L.layerGroup().addTo(map), marks = L.layerGroup().addTo(map), rin
 const known = (async () => GIVEN.zones || (ALONE ? null : (await fetch('resolution.geojson')).json()))().then(d => { if (d) { country.know(d); zones.addData(d); tint(); } }).catch(e => console.error(e));
 const corners = ([w, s, e, n]) => [[w, s], [e, s], [e, n], [w, n]].map(p => L.CRS.EPSG3857.unproject(L.point(p))), full = s => s.km && s.whole && !s.about.missing.length;
 const land = credited(country.relief({ready: known, hidden: box => [...scans.values()].some(s => !bare(s) && full(s) && corners(box).every(q => within(s.outline, q))), pane: 'relief', zIndex: 0}), () => TEXT.base, TILES.relief.brief).addTo(map);
-known.then(async () => GIVEN.names || (ALONE ? null : (await fetch('names.json')).json())).then(d => d && country.names(map, d, 'names')).catch(e => console.error(e));
+known.then(async () => GIVEN.names || (ALONE ? null : (await fetch('names.json')).json())).then(d => { if (!d) return; towns = d.places.split(';').map(p => { const [name, lat, lon] = p.split(','); return [name, 43 + lat / 1e3, 20 + lon / 1e3]; }); country.names(map, d, 'names'); if (room === 'site') bench.speak(); }).catch(e => console.error(e));
 const military = age => credited(country.military(age, {ready: known, pane: 'over'}), () => `${TEXT.maps[age]}: ${TILES.old.source}`, (age === 'szathmari' ? 'M. Ilie, ' : '') + TILES.old.brief);
 const over = {satellite: web(TILES.satellite), ...Object.fromEntries(Object.keys(TEXT.maps).map(k => [k, military(k)]))};
+let towns = [];               // [name, lat, lon]
 const streets = credited(new Streets('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 20, maxNativeZoom: 19}), () => TEXT.streets, '© OpenStreetMap');
 map.on('moveend', () => location.protocol === 'file:' || L.latLngBounds(ROMANIA).intersects(map.getBounds()) ? streets.remove() : streets.addTo(map));
 // how fine the terrain model is: shown while the ground is being chosen, on a map with room for its key; closer, the words beside the map tell it
@@ -500,20 +637,21 @@ new ResizeObserver(() => { map.invalidateSize({animate: false}); if (inView) inV
 let guided = false;           // the map is moved by the page, not by the person
 map.on('dragstart zoomstart', e => { if (!guided) { inView = null; if (e.type === 'zoomstart') closer = 0; } });
 const scans = new Map();      // those on the map, by id
-let view = 'relief', age = 'plans', drape = 'relief', vivid = true, closer = 0, stage = null, scan = null, current = null, rows = new Map(), pins = new Map(), shown = new Set(['strong', 'medium']), sorts = new Set(KINDS), earlier = [];
-// beside an open place the map shows the relief, and only its ground in 3D wears another picture: the switch is behind its title, and above it when it is large
+let view = 'relief', age = 'plans', drape = 'relief', vivid = true, warm = false, closer = 0, bench = null, scan = null, current = null, rows = new Map(), pins = new Map(), shown = new Set(['strong', 'medium']), sorts = new Set(KINDS), earlier = [];
+// beside an open place the map shows the relief, and only its ground in 3D wears another picture: the switch is behind its title, and above it when it stands in the place of the maps
 const faces = el('div', {class: 'tab', role: 'radiogroup'});
 function dress() {
-  Object.entries(over).forEach(([k, l]) => k === (view === 'old' ? age : view) && room !== 'place' ? l.addTo(map) : l.remove());
-  $('ages').hidden = view !== 'old' || room === 'place'; [...$('ages').children].forEach(b => b.setAttribute('aria-checked', b.dataset.age === age));
-  flank.hidden = room !== 'place'; [...flank.children].forEach((t, i) => { t.hidden = drape !== ['satellite', 'relief'][i]; }); maps.refresh(); hued();
-  [...$('views').children, ...faces.children].forEach(b => { b.hidden = room === 'place' && b.dataset.name === 'old'; b.setAttribute('aria-checked', b.dataset.name === (room === 'place' ? drape : view)); });       // on the ground in 3D the military map cannot be read
+  Object.entries(over).forEach(([k, l]) => k === (view === 'old' ? age : view) && !inside() ? l.addTo(map) : l.remove());
+  $('ages').hidden = view !== 'old' || inside(); [...$('ages').children].forEach(b => b.setAttribute('aria-checked', b.dataset.age === age));
+  flank.hidden = room !== 'site' || drape !== 'satellite'; hued();
+  [...$('views').children, ...faces.children].forEach(b => { b.hidden = inside() && b.dataset.name === 'old'; b.setAttribute('aria-checked', b.dataset.name === (inside() ? drape : view)); });       // on the ground in 3D the military map cannot be read
   part(); tint();
 }
 const NEAREST = {plans: 16, soviet: 15, szathmari: 15};       // from closer an old map cannot be read
 function wear(name, which = age) {
-  if (room === 'place') { drape = name; if (stage) stage.wear(name); return dress(); }
+  if (inside()) { drape = name; clothe(); return dress(); }
   view = name; age = which;
+  const old = stood.findIndex(k => k in TEXT.ages); if (name === 'old' && old >= 0 && !stood.includes(age)) stood[old] = age;          // and so beside the places
   const most = name === 'old' ? NEAREST[age] : 20, now = map.getZoom(), to = Math.min(most, closer || now);
   if (closer || now > most + .5) { closer = Math.max(closer, now); if (closer <= most) closer = 0; guided = true; map.setZoom(to, {animate: false}); guided = false; }
   dress();
@@ -544,11 +682,11 @@ $('fold').addEventListener('click', () => tuck(!folded));
 let share = 0;                // how far across the map the line stands; at first in the middle of what the panel leaves free
 const REACH = 24, held = x => Math.round(Math.max(REACH, Math.min(map.getSize().x - aside() - REACH, x)));       // never so close to an edge, or under the panel, that its handle could not be taken again
 function part() {
-  const bare = view === 'relief' || room === 'place', wide = map.getSize().x, free = wide - aside();
+  const bare = view === 'relief' || inside(), wide = map.getSize().x, free = wide - aside();
   if (!share && wide) share = free / wide / 2;
   const x = held(share * wide), cut = bare ? '' : `inset(-100000px -100000px -100000px ${map.containerPointToLayerPoint([x, 0]).x}px)`;
   $('curtain').hidden = bare; L.DomUtil.setPosition($('curtain'), L.point(x, 0)); $('curtain').setAttribute('aria-valuenow', Math.round(100 * x / free));
-  ['relief', 'zones'].forEach(p => { map.getPane(p).style.clipPath = cut; }); map.getPane('names').style.clipPath = view === 'old' && map.getZoom() >= 11 ? cut : '';       // from close by an old map has names of its own
+  ['relief', 'zones'].forEach(p => { map.getPane(p).style.clipPath = cut; }); map.getPane('over').style.clipPath = bare ? '' : `inset(-100000px ${-map.containerPointToLayerPoint([x, 0]).x}px -100000px -100000px)`; map.getPane('names').style.clipPath = view === 'old' && map.getZoom() >= 11 ? cut : '';       // from close by an old map has names of its own
 }
 map.on('move zoomend viewreset resize', part);
 label(() => $('curtain').setAttribute('aria-label', TEXT.curtain)); $('curtain').firstChild.append(svg('<path d="M7 5v14M12 5v14M17 5v14"/>', 20));
@@ -677,12 +815,12 @@ function frame() {
 const within = (rings, {lat, lng}) => rings.reduce((t, r) => { for (let i = 0, j = r.length - 1; i < r.length; j = i++) if (r[i][0] > lat !== r[j][0] > lat && lng < r[i][1] + (lat - r[i][0]) * (r[j][1] - r[i][1]) / (r[j][0] - r[i][0])) t = !t; return t; }, false);
 
 // The local relief, in which a scan colours its ground, can be taken off the relief of the country, on the map as well as in 3D: by a switch above the map, one behind the title of the relief beside a place, and one beside the ground when it is large. Outside Romania only a street map lies underneath, and it stays.
-const bare = s => !vivid && s.romania, hues = [], hue = attrs => { const b = button(() => { vivid = !vivid; scans.forEach(s => bare(s) ? s.ground.remove() : s.ground.addTo(map)); if (!vivid) land.uncover(); approach(); hued(); if (stage && drape === 'relief') stage.wear('relief'); }, {class: 'hues', ...attrs}, el('i'), ''); hues.push(b); return b; };
+const bare = s => !vivid && s.romania, hues = [], hue = attrs => { const b = button(() => { if (room === 'site' && drape === 'satellite') warm = !warm; else { vivid = !vivid; scans.forEach(s => bare(s) ? s.ground.remove() : s.ground.addTo(map)); if (!vivid) land.uncover(); approach(); } hued(); clothe(); }, {class: 'hues', ...attrs}, el('i'), ''); hues.push(b); return b; };
+const clothe = () => { if (bench) bench.wear(drape, drape === 'satellite' ? room === 'site' && warm : vivid || room === 'place' && !!scan && !scan.romania); };          // over the satellite picture only where there is room to see it
 function hued() {
-  TILES.relief.plain = !!scan && bare(scan);
   hues.forEach(b => {
     const tab = b.closest('.tab');
-    b.setAttribute('aria-pressed', vivid); (tab || b).classList.toggle('none', !(scan ? [scan] : [...scans.values()]).some(s => s.romania));
+    b.setAttribute('aria-pressed', room === 'site' && drape === 'satellite' ? warm : vivid); (tab || b).classList.toggle('none', room !== 'site' && !(scan ? [scan] : [...scans.values()]).some(s => s.romania));
     if (tab) called(b, TEXT.hues); else { b.title = TEXT.huesFull; b.lastChild.textContent = TEXT.hues; }
   });
 }
@@ -735,16 +873,49 @@ function drawer({name, open, all, at, pick, words, rest, worn = () => true, end 
   refresh(); return {box, refresh};
 }
 
-// ── beside an open place: the military map and the satellite picture, which move with the relief ──
-const twins = [], caption = (name, tab) => { const e = el('span'); label(() => { e.textContent = TEXT.views[name]; }); return el('div', {class: 'caption'}, e, tab); }, solid = el('div', {id: 'solid', class: 'view'}, caption('solid', !ALONE && faces));
+// ── beside an open place: the old maps and the satellite picture, which move with the relief ──
+// What stands in the four views, from the upper left down, then to the right; of three the first is as tall as two. The title of a view opens the list of all that it can show:
+// what is in sight elsewhere changes places with what stood here. What a place does not have gives way to what it has.
+const stood = ALONE ? ['relief', 'plans', 'solid'] : ['relief', 'plans', 'satellite', 'solid'], AREAS = {2: ['1 / 1 / 3 / 2', '1 / 2 / 3 / 3'], 3: ['1 / 1 / 3 / 2', '1 / 2', '2 / 2'], 4: ['1 / 1', '2 / 1', '1 / 2', '2 / 2']};
+const near = k => k !== 'szathmari' || !current || country.wallachian(spot(current));        // the map of 1864 ends with Wallachia
+const there = () => ['relief', ...ALONE ? [] : ['satellite'], ...scan.romania ? Object.keys(TEXT.ages).filter(near) : [], 'solid'];
+function standing() {
+  const all = there(), free = [...Object.keys(TEXT.ages), 'satellite', 'relief', 'solid'].filter(k => all.includes(k) && !stood.includes(k));
+  return new Map(stood.map((k, i) => [i, all.includes(k) ? k : free.shift()]).filter(([, k]) => k));
+}
+function trade(name, k) {
+  const now = standing(), at = k => [...now].find(([, n]) => n === k), [i] = at(name), other = at(k);
+  if (other) stood[other[0]] = name;
+  stood[i] = k; if (k in TEXT.ages) age = k;
+  abreast(); pin(); trace(); titles.get(k).focus({preventScroll: true});
+}
+const kinds = el('div', {id: 'kinds', role: 'menu', hidden: '', on: {keydown: e => {
+  const all = [...kinds.children], i = all.indexOf(document.activeElement), to = {ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: -1}[e.key];
+  if (to !== undefined) all.at(to % all.length).focus(); else if (e.key === 'Escape' || e.key === 'Tab') { const title = offered; withdraw(); title.focus(); } else if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault(); e.stopPropagation();
+}}});
+let offered = null;
+function offer(title, name) {
+  if (offered === title) return withdraw();
+  withdraw(); offered = title; title.setAttribute('aria-expanded', true); kinds.hidden = false; $('left').append(kinds);
+  kinds.replaceChildren(...there().map(k => button(() => { withdraw(); trade(name, k); }, {role: 'menuitemradio', 'aria-checked': k === name}, TEXT.views[k], TEXT.ages[k] && el('small', {}, TEXT.ages[k][1].slice(2)))));
+  const a = title.getBoundingClientRect(), b = $('left').getBoundingClientRect(), within = (v, most) => Math.max(4, Math.min(v, most - 4)) + 'px';
+  kinds.style.left = within(a.left - b.left, b.width - kinds.offsetWidth); kinds.style.top = within(a.bottom - b.top + 5, b.height - kinds.offsetHeight);
+  kinds.querySelector('[aria-checked=true]').focus({preventScroll: true});
+}
+function withdraw() { if (offered) offered.setAttribute('aria-expanded', false); offered = null; kinds.hidden = true; }
+window.addEventListener('pointerdown', e => { if (!offered || kinds.contains(e.target) || offered.contains(e.target)) return; withdraw(); pressed = [Infinity, Infinity]; e.stopPropagation(); }, true);        // a press beside the list only closes it
+window.addEventListener('resize', withdraw);
+const twins = [], titles = new Map(), caption = (name, tab) => { const e = button(() => offer(e, name), {'aria-haspopup': 'menu', 'aria-expanded': false}, el('span'), svg('<path d="M5 9l7 7 7-7"/>', 13)); titles.set(name, e); label(() => { e.firstChild.textContent = TEXT.views[name]; }); return el('div', {class: 'caption'}, e, tab); }, solid = el('div', {id: 'solid', class: 'view'}, caption('solid', !ALONE && faces));
 // `by`: how much closer than the relief it is; the military map is read from farther away
 function twin(name, by) {
-  const t = {name, layers: [], wears: null, day: null, worn: null};
-  const pane = el('div', {class: 'chart close'}), lost = el('div', {class: 'lost', role: 'status', hidden: ''}), box = el('div', {class: 'view'}, pane, caption(name, name === 'satellite' ? years.tab(day => t.worn === day) : maps.box), lost); $('left').append(box); label(() => { lost.textContent = TEXT.noMap; });
+  const t = {name, layers: [], day: null, worn: null};
+  const pane = el('div', {class: 'chart close'}), lost = el('div', {class: 'lost', role: 'status', hidden: ''}), box = el('div', {class: 'view'}, pane, caption(name, name === 'satellite' && years.tab(day => t.worn === day)), lost); $('left').append(box); label(() => { lost.textContent = TEXT.noMap; });
   const m = L.map(pane, {zoomControl: false, attributionControl: false, doubleClickZoom: false, keyboard: false, maxZoom: 20 + by, zoomSnap: .25}).setView(map.getCenter(), map.getZoom() + by);
   m.createPane('over').style.zIndex = 250; signed(m);
-  m.on('click', clicked).on('zoomend', closeBy); new ResizeObserver(() => { m.invalidateSize({animate: false}); joined(map, 0); }).observe(pane);
+  m.on('click', clicked).on('zoomend', closeBy); new ResizeObserver(() => { joining = true; m.invalidateSize({animate: false}); joining = false; joined(map, 0); }).observe(pane);          // one that comes into sight goes where the others are
   Object.assign(t, {m, by, box, lost, marks: L.layerGroup().addTo(m), pins: new Map()}); twins.push(t); linked(m, by);
+  dressed(t, name === 'satellite' ? web(TILES.satellite) : military(name));
 }
 // It gets another picture, which takes the place of those before as soon as all of it is there; the first `under` of them stay. If nothing of it came, that is said.
 const NOTHING = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><path fill="#d9dbd9" d="M0 0h1v1H0z"/></svg>');
@@ -754,26 +925,17 @@ function dressed(t, layer, under = 0, then = () => {}) {
   layer.on('tileload', e => { if (e.tile.src === NOTHING) return; came = true; if (last()) t.lost.hidden = true; })
     .once('load', () => { if (!last()) return; t.layers.splice(under, t.layers.length - 1 - under).forEach(l => l.remove()); t.lost.hidden = came; then(); }).addTo(t.m);
 }
-// the old map is the one chosen for the whole country, and can be changed here too
-const near = k => k !== 'szathmari' || !current || country.wallachian(spot(current)), aged = () => near(age) ? age : 'plans';        // the map of 1864 ends with Wallachia
-const maps = drawer({name: () => TEXT.otherMaps, open: {wide: false}, all: () => Object.keys(TEXT.ages).filter(near), at: aged, pick: k => { age = k; dress(); twins.forEach(covered); }, words: k => [TEXT.ages[k][0], TEXT.ages[k].join('')], rest: k => k !== 'plans' && [el('i', {}, TEXT.ages[k][0])], told: () => maps.refresh()});
-label(maps.refresh);
-function covered(t) {
-  const k = t.name === 'old' ? aged() : t.name;
-  if (t.wears === k) return;
-  t.wears = k; dressed(t, k === 'satellite' ? web(TILES.satellite) : military(k));
-}
 // the satellite wears the picture of the chosen day, over that of today, and so does the ground in 3D
-const years = satelliteYears({TEXT, el, drawer, tiles: TILES.satellite, told: dated}), spot = p => L.CRS.EPSG3857.project(L.latLng(p.lat, p.lon)), shot = () => drape === 'satellite' && years.at && stage.shows(years.at.address) ? years.at : null;
+const years = satelliteYears({TEXT, el, drawer, tiles: TILES.satellite, told: dated}), spot = p => L.CRS.EPSG3857.project(L.latLng(p.lat, p.lon)), shot = () => drape === 'satellite' && years.at && bench.stage.shows(years.at.address) ? years.at : null;
 function dated() {
   const t = twins.find(t => t.name === 'satellite'), {at} = years;
-  if (at && stage && drape === 'satellite') stage.wear('satellite', true);
-  if (!t || t.day === at || at && app.classList.contains('large')) return;
+  if (at && inside() && drape === 'satellite') clothe();
+  if (!t || t.day === at || at && room === 'site') return;
   t.day = at; t.worn = null;
   if (at) dressed(t, web({...TILES.satellite, address: at.address, deepest: at.z, ...(at.early && {linked: TILES.satellite.earlier, brief: ''})}), 1, () => { t.worn = at; years.refresh(); }); else { t.layers.splice(1).forEach(l => l.remove()); t.lost.hidden = true; }
 }
-// beside the switch of the large 3D, what is behind the titles of the small views
-const flank = el('div', {class: 'beside'}, years.tab(day => !!stage && stage.shows(day.address)), el('div', {class: 'tab'}, hue())); $('views').after(flank); label(years.refresh);
+// beside the switch of the large 3D, what is behind the title of the small satellite picture
+const flank = el('div', {class: 'beside'}, years.tab(day => !!bench && bench.stage.shows(day.address))); $('views').after(flank); label(years.refresh);
 let joining = false;
 function joined(from, by, at = from.getCenter(), zoom = from.getZoom(), how = {animate: false}) {
   if (joining || room !== 'place' || !from.getSize().x) return;          // a hidden one leads nobody
@@ -804,17 +966,20 @@ function pinched(m) {
     go(zoom - e.deltaY / (100 * Math.LN2)); clearTimeout(rest); rest = setTimeout(end, 150);
   }, {capture: true, passive: false});
 }
-// where the mouse is on one of them, a cross on the others
-const crosses = [], point = (at, from) => crosses.forEach(({m, cross}) => at && m !== from && room === 'place' ? cross.setLatLng(at).addTo(m) : cross.remove());
+// where the mouse is on one of them or on the ground in 3D, a cross on the others
+const crosses = [], point = (at, from) => { crosses.forEach(({m, cross}) => at && m !== from && room === 'place' ? cross.setLatLng(at).addTo(m) : cross.remove()); if (bench && from !== bench) bench.point(at && stereo.grid(at.lng, at.lat)); };
 function linked(m, by) {
   crosses.push({m, cross: L.marker([0, 0], {interactive: false, keyboard: false, zIndexOffset: 1e5, icon: L.divIcon({className: 'cross', iconSize: [0, 0]})})});
   m.on('move', e => joined(m, by, undefined, undefined, e.pinch ? SPREADING : undefined)).on('zoomanim', e => joined(m, by, e.center, e.zoom, {animate: true})).on('mousemove', e => point(e.latlng, m)).on('mouseout', () => point());
   m.getContainer().addEventListener('pointerdown', press, true); pinched(m);
 }
+const reliefTitle = caption('relief', el('div', {class: 'tab'}, hue()));
 function abreast() {
-  if (!solid.isConnected) { twin('old', -1.5); if (!ALONE) twin('satellite', 0); $('left').append(caption('relief', el('div', {class: 'tab'}, hue())), solid); hued(); }
-  twins.forEach(covered);
-  twins.forEach(t => { t.box.hidden = t.name === 'old' && !scan.romania; }); $('left').dataset.views = 2 + twins.filter(t => !t.box.hidden).length;
+  if (!solid.isConnected) { $('left').append(reliefTitle, solid); hued(); }
+  const now = [...standing().values()], where = (box, name) => { const i = now.indexOf(name); box.style.gridArea = AREAS[now.length][Math.max(i, 0)]; box.classList.toggle('under', i < 0); box.classList.toggle('corner', i === (now.length > 3 ? 2 : 1)); return i >= 0; };
+  now.forEach(k => { if (k !== 'relief' && k !== 'solid' && !twins.some(t => t.name === k)) twin(k, k === 'satellite' ? 0 : -1.5); });
+  [$('map'), reliefTitle].forEach(box => where(box, 'relief')); where(solid, 'solid'); twins.forEach(t => { t.box.hidden = !where(t.box, t.name); });
+  $('left').dataset.views = now.length; dated();
 }
 
 // the small picture of a card, cut from the relief of the map
@@ -891,13 +1056,16 @@ function lined(all, p) {
   if (all.length !== small.length || all.some((q, i) => q !== small[i])) { small = all; strip.replaceChildren(...all.map(q => { const c = el('canvas', {width: 110, height: 110}); c.place = [scan, q]; later.observe(c); return button(() => open(q), {title: TEXT.shapes[q.shape]}, c, q.id); })); }
   [...strip.children].forEach((b, i) => { b.setAttribute('aria-current', all[i] === p); if (all[i] === p) strip.scrollTop = b.offsetTop - strip.offsetTop - b.offsetHeight - 6; });
 }
-const profile = el('div', {class: 'profile'});           // drawn by the view in 3D
+const profile = el('div');           // holds what the 3D draws
+// its name, the way to the one before and the one after, and back
+function heading3(p, end) {
+  const all = visible(), i = all.indexOf(p), step = (d, by, name) => { const b = called(button(() => open(all[i + by]), {}, svg(`<path d="${d}"/>`)), name); b.disabled = i < 0 || !all[i + by]; return b; };
+  return [el('h2', {}, svg(PLANS[p.shape], 22), p.level ? p.id + '. ' + TEXT.shapes[p.shape] : TEXT.point), step('M15 5l-7 7 7 7', -1, TEXT.before), step('M9 5l7 7-7 7', 1, TEXT.after), called(button(end, {}, svg(CROSS)), TEXT.back)];
+}
 function facts(s, p) {
-  const all = visible(), i = all.indexOf(p), at = p.lat.toFixed(5) + ', ' + p.lon.toFixed(5), put = (what, ...v) => [el('dt', {}, what), el('dd', {}, ...v)], k = p.rate && 1 / p.rate;
-  TILES.relief.credit = origin(s);
-  const step = (d, by, name) => { const b = called(button(() => open(all[i + by]), {}, svg(`<path d="${d}"/>`)), name); b.disabled = i < 0 || !all[i + by]; return b; };
+  const at = p.lat.toFixed(5) + ', ' + p.lon.toFixed(5), put = (what, ...v) => [el('dt', {}, what), el('dd', {}, ...v)], k = p.rate && 1 / p.rate;
   $('place').replaceChildren(
-    el('div', {class: 'title'}, el('h2', {}, svg(PLANS[p.shape], 22), p.level ? p.id + '. ' + TEXT.shapes[p.shape] : TEXT.point), step('M15 5l-7 7 7 7', -1, TEXT.before), step('M9 5l7 7-7 7', 1, TEXT.after), called(button(shut, {}, svg(CROSS)), TEXT.back)),
+    el('div', {class: 'title'}, ...heading3(p, shut)),
     profile,
     el('dl', {}, ...p.level ? put(TEXT.facts.strength, TEXT.levels[p.level]) : [],
       ...p.kind === 'mound' ? [...put(TEXT.facts.height, nearly(p, num(p.height, 1) + ' m')), ...p.base ? put(TEXT.facts.base, nearly(p, p.base + ' m')) : []] : [],
@@ -907,41 +1075,126 @@ function facts(s, p) {
       ...put('WGS 84', at, copier(at)), ...s.system ? put(s.system, `${p.x} E, ${p.y} N`, copier(`${p.x}, ${p.y}`)) : [], ...p.lidar && s.about.lidar.length > 1 ? put(TEXT.facts.terrain, model(p.lidar)) : []),
     el('a', {target: '_blank', rel: 'noopener', href: `https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lon}`}, TEXT.googleMaps), strip);
 }
-function open(p) {
+const open = p => room === 'site' ? enlarge(p) : placed(p);
+function placed(p) {
   const s = scan;
   current = p; profile.replaceChildren(); facts(s, p);
-  if (room !== 'place') overview = [map.getCenter(), map.getZoom(), inView];
+  if (!inside()) overview = [map.getCenter(), map.getZoom(), inView];
   inView = null; enter('place'); $('place').scrollTop = 0; lined(visible(), p); abreast(); pin();
   // mounds are all shown at one scale, so that they can be compared; a wider place from twice as far, or four times
   const wide = p.radius / 30, farther = wide < .5 ? -1 : Math.max(0, Math.ceil(Math.log2(wide / 1.3))), m = 110 / 111320, c = Math.cos(p.lat * Math.PI / 180);
   map.invalidateSize({animate: false}); map.setView([p.lat, p.lon], map.getBoundsZoom([[p.lat - m, p.lon - m / c], [p.lat + m, p.lon + m / c]]) - farther, {animate: false}); joined(map, 0);
-  years.close(spot(p));
+  years.close(spot(p)); dated();
   stand(s, p);
 }
 function shut() {
   const p = current, [at, zoom, back] = overview;
-  if (stage) stage.leave();
-  years.close(); current = null; point(); enter(running ? 'scan' : 'result'); running ? pin() : list();
+  if (bench) bench.leave();
+  years.close(); current = null; point(); enter(running ? 'scan' : 'result'); trace(); running ? pin() : list();
   guided = true; map.invalidateSize({animate: false}); map.setView(at, zoom, {animate: false}); guided = false;
   inView = back; led = false;
   if (rows.has(p) && rows.get(p).isConnected) rows.get(p).scrollIntoView({block: 'nearest', inline: 'start'});
 }
 const slug = s => (s.name || 'scan').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w]+/g, '_');
 const flat = el('div', {class: 'lost'}); label(() => { flat.textContent = TEXT.flat; });
-async function stand(s, p) {
-  const ground = await cut(s, p.e, p.n, Math.max(90, Math.min(340, 2.6 * p.radius)));
-  if (p !== current) return;
-  if (!ALONE) years.open(spot(p));
-  if (!ground) return;
+// the heights of a scan in n x n cells of 2 m, or of wider ones, which are their means, rows from the north; NaN where nothing was measured
+async function lifted(s, west, north, n, cell = 2) {
+  const by = cell / 2, m = n * by, near = [s, ...s.own ? [] : [...scans.values()].filter(t => t !== s && !t.own)].flatMap(t => t.parts).filter(({heights: h}) => west + 2 * m > h.west && west < h.west + h.cols * h.cell && north - 2 * m < h.north && north > h.north - h.rows * h.cell), got = await Promise.all(near.map(read)), sum = new Float64Array(n * n), many = new Uint16Array(n * n), seen = new Uint8Array(m * m);
+  for (const [p, {heights: h}] of near.entries()) {
+    const left = (west - h.west) / 2, down = (h.north - north) / 2; if (m > 2000) await wait(0);
+    for (let i = Math.max(0, -down); i < Math.min(m, h.rows - down); i++) for (let j = Math.max(0, -left); j < Math.min(m, h.cols - left); j++) { const k = (down + i) * h.cols + left + j, at = i * m + j; if (seen[at] || got[p].gap[k >> 3] >> 7 - (k & 7) & 1) continue; const o = (i / by | 0) * n + (j / by | 0); seen[at] = 1; sum[o] += h.low + got[p].v[k] * h.step; many[o]++; }
+  }
+  return Float32Array.from(sum, (v, k) => many[k] ? v / many[k] : NaN);
+}
+// where it lies, and how high: the lines under its name, and those on a picture that is kept
+const lying = (p, system) => [...system ? [[system, `${p.x} E, ${p.y} N`, `${p.x}, ${p.y}`]] : [], ['WGS 84', `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`, `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`]], under_name = (p, system, ...lines) => [...lines.filter(Boolean).map(t => el('p', {}, t)), el('dl', {}, ...lying(p, system).flatMap(([what, text, whole]) => [el('dt', {}, what), el('dd', {}, text, copier(whole))]))];
+const on_picture = (p, system, name, ...more) => [name, [...lying(p, system).map(([what, text]) => `${what} ${text}`), ...more, shot() && fill(TEXT.taken, {d: years.written(shot())})].filter(Boolean).join(' · ')], dated_file = name => name + (shot() ? '_' + shot().on : '');
+// a place of a scan, all of its ground, and any other place of the country, as the 3D wants them (see site.js)
+const standing_there = (s, p) => [...visible(), ...p && p.level && !visible().includes(p) ? [p] : []].map(q => ({at: [q.e, q.n], text: q.id, level: q.level, on: q === current, of: q}));
+const breadth = s => { const b = s.parts.map(p => plot(p)), [w, l] = [0, 1].map(k => Math.min(...b.map(q => q[k]))), [r, t] = [2, 3].map(k => Math.max(...b.map(q => q[k]))), side = Math.max(r - w, t - l); return {e: (w + r) / 2, n: (l + t) / 2, side: side % 40 ? Math.ceil(side / 80) * 80 : side}; };
+const expanse = s => ({
+  ...breadth(s), id: s.id, rough: !s.own && !s.about.lidar.some(c => exact({lidar: c})), open: s.romania && !s.own, abroad: !s.romania, heights: (...box) => lifted(s, ...box), model: () => models(s.about.lidar), credit: () => origin(s), places: () => standing_there(s),
+  title: () => [el('h2', {}, s.name || TEXT.here), called(button(reduce, {}, svg(CROSS)), TEXT.back)], lines: high => [[extent(s), ...s.kinds.map(k => counted(k, many(s, 'kind', k.slice(0, -1))))].filter(Boolean).join(', '), high].filter(Boolean).map(t => el('p', {}, t)), caption: high => [s.name || TEXT.here, [extent(s), high, shot() && fill(TEXT.taken, {d: years.written(shot())})].filter(Boolean).join(' · ')], file: () => dated_file(slug(s))
+});
+const found_there = (s, p) => ({
+  e: p.e, n: p.n, rough: !exact(p), open: s.romania && !s.own, most: s.romania && !s.own ? 0 : Math.max(1000, breadth(s).side), fine: exact(p), abroad: !s.romania, heights: (...box) => lifted(s, ...box), model: () => models(p.lidar ? [p.lidar] : s.about.lidar), credit: () => origin(s),
+  places: () => standing_there(s, p),
+  title: () => heading3(current, reduce), lines: high => under_name(p, s.system, p.level && size(p), high), caption: high => on_picture(p, s.system, [p.level ? `${p.id}. ${TEXT.shapes[p.shape]}, ${size(p)}` : TEXT.point, [p.commune, p.county].filter(Boolean).join(', ')].filter(Boolean).join(', '), high), file: () => dated_file(`${slug(s)}_${p.id || TEXT.point.toLowerCase()}`)
+});
+const anywhere = p => { const name = () => p.name || bench.near(towns, [p.e, p.n]) || TEXT.here; return {
+  e: p.e, n: p.n, open: true, fine: true, title: () => [el('h2', {}, name()), called(button(reduce, {}, svg(CROSS)), TEXT.back)], lines: high => under_name(p, 'Stereo 70', high), caption: high => on_picture(p, 'Stereo 70', name(), high), file: () => dated_file(slug({name: name()}))
+}; };
+function three() {                       // the 3D, made when it is first needed; none where the browser cannot draw it
+  if (bench) return bench;
+  const heights = {'heights.json': 'browser/heights.json'}, kept = GIVEN.terrain && URL.createObjectURL(new Blob([`const TOLD = ${JSON.stringify({'west.json': GIVEN.west || {}, 'heights.json': GIVEN.heights || {step: 1, parts: []}})};\n`, GIVEN.terrain], {type: 'text/javascript'}));
+  const lone = new Proxy(TEXT, {get: (_, k) => TEXT.site[k] ?? TEXT[k]}), satellite = {...TILES.satellite, get credit() { return TILES.satellite.credit + (years.at && years.at.early ? ', ' + TILES.satellite.earlier : ''); }, get address() { return (years.at || TILES.satellite).address; }, get deepest() { return years.at ? years.at.z : TILES.satellite.deepest; }};
   try {
-    if (!stage) { solid.replaceChildren(solid.firstChild); stage = groundView({TEXT, fill, num, el, still: calm, tiles: {...TILES, satellite: {...TILES.satellite, get credit() { return TILES.satellite.credit + (years.at && years.at.early ? ', ' + TILES.satellite.earlier : ''); }, get address() { return (years.at || TILES.satellite).address; }, get deepest() { return years.at ? years.at.z : TILES.satellite.deepest; }}}, seen: {
-      stand: $('left'), laid: () => years.refresh(), large: yes => { app.classList.toggle('large', yes); dated(); }, caption: p => [[p.level ? `${p.id}. ${TEXT.shapes[p.shape]}, ${size(p)}` : TEXT.point, [p.commune, p.county].filter(Boolean).join(', ')].filter(Boolean).join(', '), [`WGS 84 ${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`, scan.system && `${scan.system} ${p.x} E, ${p.y} N`, shot() && fill(TEXT.taken, {d: years.written(shot())})].filter(Boolean).join('; ')],
-      keep: (picture, p) => give(picture, `${slug(scan)}_${p.id || TEXT.point.toLowerCase()}${shot() ? '_' + shot().on : ''}.png`), gone() { stage = null; if (current) stand(scan, current); }}}); stage.wear(drape); }
-    stage.show(p, ground, solid, profile);
-  } catch (e) { console.error(e); solid.replaceChildren(solid.firstChild, flat); return; }
-  if (!measured(s) || ground.cell > 1) return;
-  const fine = await detail.sharpen(ground, smooth);
-  if (fine && p === current && stage) stage.refine(fine);
+    bench = siteBench({TEXT: lone, fill, num, el, button, called, still: calm, tiles: {satellite}, years, give, began: () => new Worker(kept || 'terrain.js?' + new URLSearchParams(heights)), seen: {
+      names: Object.values(WORDS).map(w => w.site.names), laid: () => years.refresh(), drawn: trace, point: p => point(p && L.latLng(...stereo.wgs(...p).reverse()), bench), enlarge: () => enlarge(), visit: p => enlarge(p), go: solo, sized: size => marked(wandering && {...wandering, size}),
+      gone() { bench.table.remove(); bench.panel.remove(); bench = null; if (room === 'site') way(); else if (current) stand(scan, current); }          // a phone may take the graphics back
+    }});
+    $('left').append(bench.table); $('panel').append(bench.panel); bench.panel.hidden = room !== 'site';
+  } catch (e) { console.error(e); bench = null; }
+  return bench;
+}
+function stand(s, p) {
+  if (!ALONE) years.open(spot(p));
+  if (!three()) return solid.replaceChildren(solid.firstChild, flat);
+  profile.replaceChildren(bench.profile); trace(); bench.show(found_there(s, p), 2 * Math.round(Math.max(90, Math.min(340, 2.6 * p.radius))), solid); clothe();
+}
+// beside an open place, what was drawn on its ground in 3D is on the maps too
+const traces = new Map();
+function trace() {
+  [map, ...twins.map(t => t.m)].forEach(m => {
+    if (!traces.has(m)) traces.set(m, L.layerGroup().addTo(m));
+    const on = traces.get(m).clearLayers(); if (bench && room === 'place') bench.stage.shapes.forEach(s => {
+      const at = s.at.map(p => stereo.wgs(...p).reverse()), still = {fill: false, interactive: false};
+      if (s.kind === 'point') L.circleMarker(at[0], {interactive: false, radius: 5, color: '#1f282d', weight: 1.5, fillColor: '#fff', fillOpacity: 1}).addTo(on);
+      else [['#1f282d', 5, .75], ['#ffffff', 2.5, 1]].forEach(([color, weight, opacity]) => L[s.kind === 'area' ? 'polygon' : 'polyline'](at, {...still, color, weight, opacity}).addTo(on));
+    });
+  });
+}
+// the 3D in the place of the maps; closed, it goes back to where it was opened from
+let way = null, wandering = null, spread = null;        // the way back; the place, if it is not one of a scan; the scan whose whole ground it is
+function enlarge(p = current) {
+  const size = bench.large && !spread ? undefined : p.radius <= 45 ? 250 : p.radius <= 150 ? 500 : 1000;
+  if (spread) { const s = spread, pose = bench.stage.pose, back = way; spread = null; way = () => { way = back; widen(s, pose); }; } else if (room !== 'site') way = () => placed(current);
+  current = p; wandering = null; marked(null); pin(); enter('site'); if (!ALONE) { years.close(spot(p)); years.open(spot(p)); } clothe(); bench.work(found_there(scan, p), {size});
+}
+function solo({lat, lon, e, n, name = '', size = 500}) {
+  if (!three()) return undrawn();
+  if (e === undefined) [e, n] = stereo.grid(lon, lat); else [lon, lat] = stereo.wgs(e, n);
+  [e, n] = [e, n].map(Math.round); wandering = {e, n, x: e, y: n, lat, lon, name};
+  if (room !== 'site') way = return_there();
+  marked({...wandering, size}); enter('site'); if (!ALONE) { years.close(spot(wandering)); years.open(spot(wandering)); } clothe(); bench.work(anywhere(wandering), {size});
+}
+function reduce() { bench.leave(); wandering = spread = null; marked(null); if (!current) years.close(); way(); }
+// all the ground of a scan, with its places on it; one that was opened from there leads back, and the ground is seen as before
+function widen(s, pose) {
+  if (!three()) return undrawn();
+  if (room !== 'site') way = return_there();
+  const at = expanse(s); spread = s; current = null; enter('site'); if (!ALONE) { const [lon, lat] = stereo.wgs(at.e, at.n), middle = spot({lat, lon}); years.close(middle); years.open(middle); } clothe(); bench.work({...at, pose}, {size: at.side});
+}
+function return_there() {
+  const from = room, more = news, at = map.getCenter(), zoom = map.getZoom(), kept = inView;
+  return () => { if (from === 'result') { enter('result'); trace(); list(); } else choose(more); guided = true; map.invalidateSize({animate: false}); map.setView(at, zoom, {animate: false}); guided = false; inView = kept; };
+}
+const undrawn = () => room === 'result' ? $('notes').append(el('p', {}, TEXT.flat)) : choose(() => alarm(TEXT.flat));
+// what the button beside the switches raises: the scan, the chosen square, or the ground in the middle of a map that is close enough
+function raised() {
+  if (inside() || room === 'scan' || mine) return null;
+  if (room === 'result' && map.getBounds().intersects(L.latLngBounds(scan.outline.flat()))) return () => widen(scan);
+  if (ALONE) return null;
+  if (room === 'choose' && centre) { const b = about && L.latLngBounds(about.outline.flat()), c = b ? b.getCenter() : centre; return () => solo({lat: c.lat, lon: c.lng, name: about ? about.name : name, size: km !== 'commune' ? km * 1e3 : b ? .9 * Math.max(map.distance(b.getNorthWest(), b.getNorthEast()), map.distance(b.getNorthWest(), b.getSouthWest())) : 5000}); }
+  const {x, y} = map.getSize(), free = x - aside(), c = map.containerPointToLatLng([free / 2, y / 2]), wide = Math.min(free, y) * span(map.getZoom()) / 256 * Math.cos(c.lat * Math.PI / 180);
+  return wide < 16e3 && L.latLngBounds(ROMANIA).contains(c) ? () => solo({lat: c.lat, lon: c.lng, size: .9 * wide}) : null;
+}
+const raise = button(() => raised()(), {id: 'raise', hidden: ''}, svg('<path d="M12 3l8 4.500v9L12 21l-8-4.500v-9zM4 7.500l8 4.500 8-4.500M12 12v9" stroke-width="2" stroke-linejoin="round"/>', 22), TEXT.views.solid), rises = () => { raise.hidden = !raised(); };
+$('views').after(raise); label(() => called(raise, TEXT.turn)); map.on('moveend resize', rises);
+// such a place has an address of its own: ?e=…&n=… (Stereo 70), &size=250|500|1000|3000|5000|10000, &name=…
+const asking = () => { const q = MODE === 'web' ? new URLSearchParams(location.search) : new Map(), e = +q.get('e'), n = +q.get('n'); return e > 1e5 && n > 1e5 && {e, n, name: q.get('name') || '', size: +q.get('size') || 500}; };
+function marked(p) {
+  if (MODE !== 'web') return; const to = new URL(location.href); ['e', 'n', 'size', 'name'].forEach(k => p && p[k] ? to.searchParams.set(k, p[k]) : to.searchParams.delete(k)); if (to.href !== location.href) history.replaceState(history.state, '', to);
 }
 // On scanned ground a tap opens any point, inside an earlier scan it opens that scan; while an area is being chosen, it chooses it.
 // It waits to see whether another follows: two taps bring the map closer, and do nothing else. A place under the mouse opens at once.
@@ -975,8 +1228,8 @@ async function touched(at) {
 }
 window.addEventListener('keydown', e => {
   if (e.defaultPrevented || e.target.tagName === 'INPUT') return;
-  if (e.key === 'Escape') return measuring ? measure(false) : current && shut();
-  const all = visible(), i = all.indexOf(current), next = i >= 0 && !app.classList.contains('large') && all[i + ({ArrowLeft: -1, ArrowRight: 1}[e.key] || NaN)];
+  if (e.key === 'Escape') return measuring ? measure(false) : room === 'site' ? bench.held ? bench.shut() : reduce() : current && shut();
+  const all = visible(), i = all.indexOf(current), next = i >= 0 && room !== 'site' && all[i + ({ArrowLeft: -1, ArrowRight: 1}[e.key] || NaN)];
   if (next) { e.preventDefault(); open(next); }
 });
 function copier(text) {
@@ -1074,7 +1327,7 @@ function choose(more = null) {
   say(() => [el('div', {class: 'headline'}, el('div', {}, el('h1', {}, a.name || TEXT.here), el('p', {class: 'about'}, [extent(a), a.lidar && a.lidar.length && models(a.lidar), minutes && lasting(minutes)].filter(Boolean).join(', '))), close()),
     more && more(), broken ? alarm(fill(TEXT.broken, {e: broken})) : ready ? null : el('div', {}, el('p', {}, TEXT.loading), bar(loaded)), NOTEBOOK && GIVEN.slow && minutes > 3 ? el('p', {}, TEXT.slow) : null, el('div', {class: 'go'}, el('div', {class: 'what'}, choice, mine ? null : sizes), go())]);
 }
-function away() { if (stage && current) stage.leave(); years.close(); scan = current = coming = null; remember(null); titled(); if (scans.size) pin(); }
+function away() { if (bench && inside()) bench.leave(); years.close(); scan = current = coming = null; remember(null); titled(); if (scans.size) pin(); }
 // `near`: a square that nearly meets one scanned before is moved to meet it
 async function pick(at, label = '', near = false) {
   const own = ++turns;
@@ -1204,7 +1457,9 @@ async function finished(own, r) {
   try { s = await fetched(own.id); } catch (e) { console.error(e); return stuck(own, lost); }
   if (own !== running) return;
   s.broke = r.progress.error; running = null; earlier = [s, ...earlier.filter(k => k.id !== s.id)];
-  if (room === 'place') { scan = s; rows = new Map(); select(null); const p = current; turn(s); return open(s.places.find(q => q.e === p.e && q.n === p.n) || p); }
+  const again = p => s.places.find(q => q.e === p.e && q.n === p.n) || p, was = current;
+  if (room === 'site') { current = was && again(was); way = () => { turn(s, !was); if (current = was && again(was)) placed(current); }; return bench.speak(); }      // who works at the 3D is left to it
+  if (room === 'place') { scan = s; rows = new Map(); select(null); turn(s); return placed(again(was)); }
   turn(s, !inView);
 }
 // in a notebook the page with the map is brought here first, so that its tab opens at once
@@ -1279,7 +1534,7 @@ function speak(to) {
   rows.forEach((c, p) => c.lastChild.replaceWith(words(p)));
   if (room === 'result' || room === 'place') { const at = $('list').scrollTop, along = $('list').scrollLeft; above(scan); list(); $('list').scrollTo(along, at); }
   if (room === 'place') { const at = $('place').scrollTop; facts(scan, current); lined(visible(), current); $('place').scrollTop = at; }
-  if (stage) stage.speak();
+  if (bench) bench.speak();
   if (ROOMS[room].includes('say')) say();
 }
 function choose_language(to) {
@@ -1297,6 +1552,7 @@ if (!ALONE) { const shutter = close(); $('head').append(shutter); label(() => ca
 label(() => $('more').replaceChildren(button(() => picker.click(), {class: 'link'}, TEXT.own), picker, NOTEBOOK ? '' : el('span', {}, TEXT.studies + ' ', ...Object.entries({mounds: 'tumulus', enclosures: 'enclosure'}).flatMap(([k, name], i) => [i ? ', ' : '', el('a', {href: `https://github.com/ObuObuHub/${name}-lidar-detector`, target: '_blank', rel: 'noopener'}, TEXT.kinds[k].toLowerCase())]))));
 wear('relief');
 if (ALONE) { const s = put({id: 'here', ...GIVEN.scan}); if (!s.romania) $('views').hidden = true; turn(s); }
+else if (asking()) { first(); whole_country(); solo(asking()); way = () => { first(); whole_country(); }; }
 else if (before()) back(before());
 else { first(); whole_country(); }
 })();

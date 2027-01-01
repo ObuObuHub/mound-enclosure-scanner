@@ -13,10 +13,27 @@ Muntenia, Szathmári's of 1864, 1:57,600.
 
 Choose a place, what to look for, and a square or a whole commune. The scanned ground is coloured by its local height, in colours that
 can be switched off, and what was found is marked on it. Each place opens in four views side by side: relief, satellite pictures of
-several years, military maps and 3D, with the relief or the satellite picture on it. Beside them are a profile of the ground, its size
-and its coordinates.
+several years, military maps and 3D, with the relief or the satellite picture on it. The title of a view changes what it shows, so that
+two old maps can stand beside the relief. Next to them are a profile of the ground, its size and its coordinates.
 
 [![A mound in a page saved from the scanner](assets/figs/scanner.jpg)](https://obuobuhub.github.io/mound-enclosure-scanner/)
+
+The *3D* button above the map raises the ground that it shows: all that was scanned, with what was found standing on it, or any other square of
+the country, 250 m to 10 km wide. A click on a place opens it from there. Cells go from 0.5 m, for one place, to 8 m, for a square of 10 km. Opened
+large, the 3D is a table to work at:
+
+[![A profile across Sarmizegetusa Regia, in 3D](assets/figs/site.jpg)](https://obuobuhub.github.io/mound-enclosure-scanner/?e=368255&n=459468&size=500&name=Sarmizegetusa+Regia)
+
+- **Measuring, along and up.** A profile gives the horizontal and the slope distance, the level difference, the slope, the azimuth and the
+  section of the ground. An outline gives the area, the perimeter, the length and width, the height above its base and the volume. A point
+  gives its coordinates and its altitude. What is drawn on the ground shows on the maps as well.
+- **Light and relief.** Hillshade with a chosen azimuth and elevation, or from several directions; vertical exaggeration, micro-relief, smoothing
+  and contours. A slider shows the relief beside the satellite picture.
+- **Files.** A picture with its measures and sources (PNG); what was drawn, for QGIS (GeoJSON), Google Earth (KML) and CAD (DXF), and its
+  coordinates (CSV); the terrain model (GeoTIFF) where its heights are published; a solid for 3D printing (STL). Outlines in GeoJSON and KML
+  can be opened and edited.
+
+How the ground is worked out is described in [*3D site model*](https://github.com/ObuObuHub/lidar-site-3d#heights).
 
 *Download* gives an Excel table, points for Google Earth and GPS, GeoJSON for GIS, the terrain model (GeoTIFF) where its heights are
 published, and the page itself, which opens anywhere.
