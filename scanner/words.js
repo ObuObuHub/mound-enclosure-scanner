@@ -19,8 +19,8 @@ const WORDS = {
     "steps": {"terrain": "Reading the terrain", "mounds": "Searching for mounds", "enclosures": "Searching for enclosures"},
     "loading": "Loading the scanner", "making": "Preparing the map", "reading": "Reading {name}", "cutting": "Preparing the terrain",
 
-    "views": {"relief": "Relief", "satellite": "Satellite", "old": "Military map", "plans": "Military 1:20,000", "topo": "Topographic 1:25,000", "soviet": "Soviet map", "szathmari": "Szathmári map", "solid": "3D"},
-    "ages": {"plans": ["1:20,000", ", 1916–1959"], "topo": ["1:25,000", ", 1975–1992"], "soviet": ["Soviet", ", 1:50,000"], "szathmari": ["Szathmári", ", 1:57,600, 1864"]},
+    "views": {"relief": "Relief", "satellite": "Satellite", "plans": "Military 1:20,000", "topo": "Topographic 1:25,000", "soviet": "Soviet map", "szathmari": "Szathmári map", "solid": "3D"},
+    "ages": {"plans": "1916–1959", "topo": "1975–1992", "soviet": "1:50,000", "szathmari": "1:57,600, 1864"}, "sides": ["Left", "Right"],
     "maps": {
       "plans": "Planuri Directoare de Tragere 1:20,000, 1916–1959; Soviet maps 1:50,000 and 1:100,000",
       "topo": "Harta topografică militară 1:25,000, 1975–1992",
@@ -28,7 +28,7 @@ const WORDS = {
       "szathmari": "Szathmári's map 1:57,600, 1864: M. Ilie; Soviet maps 1:50,000 and 1:100,000"
     },
     "otherMaps": "Other military maps", "hues": "Local relief", "huesFull": "Red: higher than the ground around; blue: lower", "curtain": "Compare with the relief", "ruler": "Measure a distance", "metres": "{d} m", "kilometres": "{d} km",
-    "base": "Relief: RO-LiDAR GeoQuickView (A. Hegyi) and Mapterhorn, data © ANCPI. Names: © OpenStreetMap contributors", "streets": "© OpenStreetMap contributors",
+    "base": "Relief: RO-LiDAR GeoQuickView (A. Hegyi) and Mapterhorn, data © ANCPI", "names": "Names: © OpenStreetMap contributors", "streets": "© OpenStreetMap contributors",
     "terrain": "Terrain: {name}", "heights": "© ANCPI, {a}", "pictured": "RO-LiDAR GeoQuickView (A. Hegyi), data © ANCPI", "surveys": {},
 
     "download": "Download", "terrainFile": "terrain",
@@ -160,8 +160,8 @@ const WORDS = {
     "steps": {"terrain": "Se citește modelul de teren", "mounds": "Se caută tumuli", "enclosures": "Se caută incinte"},
     "loading": "Se încarcă scannerul", "making": "Se pregătește harta", "reading": "Se citește {name}", "cutting": "Se pregătește modelul de teren",
 
-    "views": {"relief": "Relief", "satellite": "Satelit", "old": "Hartă militară", "plans": "Planuri de tragere", "topo": "Harta topografică", "soviet": "Harta sovietică", "szathmari": "Harta Szathmári", "solid": "3D"},
-    "ages": {"plans": ["Planuri de tragere", ", 1:20.000, 1916–1959"], "topo": ["Topografică", ", 1:25.000, 1975–1992"], "soviet": ["Sovietică", ", 1:50.000"], "szathmari": ["Szathmári", ", 1:57.600, 1864"]},
+    "views": {"relief": "Relief", "satellite": "Satelit", "plans": "Planuri de tragere", "topo": "Harta topografică", "soviet": "Harta sovietică", "szathmari": "Harta Szathmári", "solid": "3D"},
+    "ages": {"plans": "1:20.000, 1916–1959", "topo": "1:25.000, 1975–1992", "soviet": "1:50.000", "szathmari": "1:57.600, 1864"}, "sides": ["Stânga", "Dreapta"],
     "maps": {
       "plans": "Planurile Directoare de Tragere 1:20.000, 1916–1959; hărțile sovietice 1:50.000 și 1:100.000",
       "topo": "Harta topografică militară 1:25.000, 1975–1992",
@@ -169,7 +169,7 @@ const WORDS = {
       "szathmari": "Harta lui Szathmári 1:57.600, 1864: M. Ilie; hărțile sovietice 1:50.000 și 1:100.000"
     },
     "otherMaps": "Alte hărți militare", "hues": "Relief local", "huesFull": "Roșu: mai sus decât terenul din jur; albastru: mai jos", "curtain": "Comparație cu relieful", "ruler": "Măsurarea distanței", "metres": "{d} m", "kilometres": "{d} km",
-    "base": "Relief: RO-LiDAR GeoQuickView (A. Hegyi) și Mapterhorn, date © ANCPI. Toponime: © contribuitorii OpenStreetMap", "streets": "© contribuitorii OpenStreetMap",
+    "base": "Relief: RO-LiDAR GeoQuickView (A. Hegyi) și Mapterhorn, date © ANCPI", "names": "Toponime: © contribuitorii OpenStreetMap", "streets": "© contribuitorii OpenStreetMap",
     "terrain": "Teren: {name}", "heights": "© ANCPI, {a}", "pictured": "RO-LiDAR GeoQuickView (A. Hegyi), date © ANCPI", "surveys": {"LAKI II, from Mapterhorn": "LAKI II, prin Mapterhorn"},
 
     "download": "Descărcare", "terrainFile": "teren",
