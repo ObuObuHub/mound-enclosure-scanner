@@ -6,8 +6,8 @@ Finds burial mounds and earthwork enclosures in LiDAR and other terrain models: 
 
 It runs in your browser, on a computer, a tablet or a phone, with nothing to install, in English or
 [Romanian](https://obuobuhub.github.io/mound-enclosure-scanner/?lang=ro). The map is the relief of the whole country, with a slider
-that lays satellite pictures or old military maps over it: Romanian 1:20,000 (1916–1959), Soviet 1:50,000 and, for Oltenia and
-Muntenia, Szathmári's of 1864, 1:57,600.
+that lays satellite pictures or old military maps over it: Romanian 1:20,000 (1916–1959) and 1:25,000 (1975–1992), Soviet
+1:50,000 and, for Oltenia and Muntenia, Szathmári's of 1864, 1:57,600.
 
 [![The relief of Romania beside the military maps of 1916–1959](assets/figs/country.jpg)](https://obuobuhub.github.io/mound-enclosure-scanner/)
 
@@ -96,6 +96,10 @@ opens the scanner in your browser. Scans are kept in `~/lidar-scans`; terrain is
   [geo-spatial.org](https://www.geo-spatial.org/vechi/articole/eHarta), eHarta, CC BY-SA: *Planuri Directoare de Tragere* 1:20,000
   (1916–1959), its sheets joined in `romania-20k-tiles` ([1](https://github.com/ObuObuHub/romania-20k-tiles-1), [2](https://github.com/ObuObuHub/romania-20k-tiles-2), [3](https://github.com/ObuObuHub/romania-20k-tiles-3), [4](https://github.com/ObuObuHub/romania-20k-tiles-4), [5](https://github.com/ObuObuHub/romania-20k-tiles-5), [6](https://github.com/ObuObuHub/romania-20k-tiles-6), [7](https://github.com/ObuObuHub/romania-20k-tiles-7), [8](https://github.com/ObuObuHub/romania-20k-tiles-8)),
   Soviet maps 1:50,000 and 1:100,000, Austrian map 1:200,000 (1910), each filled from the others where a sheet is missing;
+  the topographic map 1:25,000 (1975–1992, Direcția Topografică Militară; most sheets surveyed in
+  [1974–1978](https://www.geomil.ro/maps/20)), from
+  [Institutul Național al Patrimoniului](https://culturalia.ro/), Culturalia, CC BY-SA 4.0, its sheets joined in `romania-25k-tiles`
+  ([1](https://github.com/ObuObuHub/romania-25k-tiles-1), [2](https://github.com/ObuObuHub/romania-25k-tiles-2), [3](https://github.com/ObuObuHub/romania-25k-tiles-3), [4](https://github.com/ObuObuHub/romania-25k-tiles-4), [5](https://github.com/ObuObuHub/romania-25k-tiles-5), [6](https://github.com/ObuObuHub/romania-25k-tiles-6), [7](https://github.com/ObuObuHub/romania-25k-tiles-7), [8](https://github.com/ObuObuHub/romania-25k-tiles-8), [9](https://github.com/ObuObuHub/romania-25k-tiles-9));
   Szathmári's map of Wallachia 1:57,600 (1864), its sheets put together by [Mihai Ilie](https://github.com/iliemihai/harta-1864);
   borders of communes © ANCPI, CC BY 4.0; names of places (`scanner/names.json`,
   ODbL), place search and the map abroad © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors; maps drawn with

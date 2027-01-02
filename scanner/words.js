@@ -19,10 +19,11 @@ const WORDS = {
     "steps": {"terrain": "Reading the terrain", "mounds": "Searching for mounds", "enclosures": "Searching for enclosures"},
     "loading": "Loading the scanner", "making": "Preparing the map", "reading": "Reading {name}", "cutting": "Preparing the terrain",
 
-    "views": {"relief": "Relief", "satellite": "Satellite", "old": "Military map", "plans": "Military 1:20,000", "soviet": "Soviet map", "szathmari": "Szathmári map", "solid": "3D"},
-    "ages": {"plans": ["1:20,000", ", 1916–1959"], "soviet": ["Soviet", ", 1:50,000"], "szathmari": ["Szathmári", ", 1:57,600, 1864"]},
+    "views": {"relief": "Relief", "satellite": "Satellite", "old": "Military map", "plans": "Military 1:20,000", "topo": "Topographic 1:25,000", "soviet": "Soviet map", "szathmari": "Szathmári map", "solid": "3D"},
+    "ages": {"plans": ["1:20,000", ", 1916–1959"], "topo": ["1:25,000", ", 1975–1992"], "soviet": ["Soviet", ", 1:50,000"], "szathmari": ["Szathmári", ", 1:57,600, 1864"]},
     "maps": {
       "plans": "Planuri Directoare de Tragere 1:20,000, 1916–1959; Soviet maps 1:50,000 and 1:100,000",
+      "topo": "Harta topografică militară 1:25,000, 1975–1992",
       "soviet": "Soviet maps 1:50,000 and 1:100,000; Austrian map 1:200,000",
       "szathmari": "Szathmári's map 1:57,600, 1864: M. Ilie; Soviet maps 1:50,000 and 1:100,000"
     },
@@ -159,10 +160,11 @@ const WORDS = {
     "steps": {"terrain": "Se citește modelul de teren", "mounds": "Se caută tumuli", "enclosures": "Se caută incinte"},
     "loading": "Se încarcă scannerul", "making": "Se pregătește harta", "reading": "Se citește {name}", "cutting": "Se pregătește modelul de teren",
 
-    "views": {"relief": "Relief", "satellite": "Satelit", "old": "Hartă militară", "plans": "Planuri de tragere", "soviet": "Harta sovietică", "szathmari": "Harta Szathmári", "solid": "3D"},
-    "ages": {"plans": ["Planuri de tragere", ", 1:20.000, 1916–1959"], "soviet": ["Sovietică", ", 1:50.000"], "szathmari": ["Szathmári", ", 1:57.600, 1864"]},
+    "views": {"relief": "Relief", "satellite": "Satelit", "old": "Hartă militară", "plans": "Planuri de tragere", "topo": "Harta topografică", "soviet": "Harta sovietică", "szathmari": "Harta Szathmári", "solid": "3D"},
+    "ages": {"plans": ["Planuri de tragere", ", 1:20.000, 1916–1959"], "topo": ["Topografică", ", 1:25.000, 1975–1992"], "soviet": ["Sovietică", ", 1:50.000"], "szathmari": ["Szathmári", ", 1:57.600, 1864"]},
     "maps": {
       "plans": "Planurile Directoare de Tragere 1:20.000, 1916–1959; hărțile sovietice 1:50.000 și 1:100.000",
+      "topo": "Harta topografică militară 1:25.000, 1975–1992",
       "soviet": "Hărțile sovietice 1:50.000 și 1:100.000; harta austriacă 1:200.000",
       "szathmari": "Harta lui Szathmári 1:57.600, 1864: M. Ilie; hărțile sovietice 1:50.000 și 1:100.000"
     },

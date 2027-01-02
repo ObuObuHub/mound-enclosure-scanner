@@ -577,11 +577,12 @@ const WORLD = 20037508.342789244, span = z => 2 * WORLD / 2 ** z;
 const TILES = {
   relief: {credit: '', brief: '© ANCPI, RO-LiDAR, Mapterhorn, OpenStreetMap'},
   satellite: {brief: 'Powered by Esri', credit: 'Powered by Esri. Imagery: Esri, Vantor, Earthstar Geographics, and the GIS User Community', earlier: 'CNES/Airbus DS, USDA FSA, USGS, Aerogrid, IGN, IGP', linked: 'Powered by <a href="https://www.esri.com" target="_blank" rel="noopener">Esri</a> (<a href="https://www.esri.com/content/dam/esrisites/en-us/media/legal/platform/platform-legal.pdf" target="_blank" rel="noopener">terms</a>) | Imagery: Esri, Vantor, Earthstar Geographics, and the GIS User Community', deepest: 18, side: 256, archive: 'https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery', list: 'https://s3-us-west-2.amazonaws.com/config.maptiles.arcgis.com/waybackconfig.json', address: (z, x, y) => `https://ibasemaps-api.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}?token=AAPTa3HCCfez1P9HX3X8PmYoFFA..9AvSjnD897b-A8wNa36fgbOF27uH_BwZ9ssvKvZgGxy7eZGXpEwby1D3vT4IN4S157ijZaC_7or1VPgSBN5zQ9yIDKXF-9O7_JLR2hkGB7CwuF56MYFuHVLK9SBSujotxRYPjvUUd26C1glXQV0zJuCrNKzutwOs39WJnJ6Hj_5QmgkLKQsGmR90t10NUIDQiHh_JXE0eBuk5pMcbcJBwtbCjzHwgovsiJK8V20ogJQIx7anmdYWWQY.AT1_w5FQCIZX`},
-  old: {brief: 'geo-spatial.org, CC BY-SA', source: 'geo-spatial.org (eHarta), CC BY-SA'}
+  old: {brief: 'geo-spatial.org, CC BY-SA', source: 'geo-spatial.org (eHarta), CC BY-SA'},
+  topo: {brief: 'INP (Culturalia), CC BY-SA', source: 'Institutul Național al Patrimoniului (Culturalia), CC BY-SA'}
 };
 const ROMANIA = [[43.6, 20.2], [48.3, 29.8]], map = L.map('map', {zoomControl: false, doubleClickZoom: false, maxZoom: 20, zoomSnap: .25, attributionControl: false, maxBoundsViscosity: 1}).fitBounds(ROMANIA, {paddingBottomRight: [aside(), 0]});
 [['over', 250], ['relief', 300], ['zones', 310], ['names', 410], ['ruler', 420]].forEach(([name, z]) => { map.createPane(name).style.zIndex = z; });
-const SOURCES = {Mapterhorn: 'https://mapterhorn.com/attribution', 'RO-LiDAR GeoQuickView': 'https://experience.arcgis.com/experience/a48e1284ad9f4b4cb8bb75bd96f57d49/page/webapp', OpenStreetMap: 'https://www.openstreetmap.org/copyright', 'geo-spatial.org (eHarta)': 'https://www.geo-spatial.org/vechi/articole/eHarta', 'M. Ilie': 'https://github.com/iliemihai/harta-1864'};
+const SOURCES = {Mapterhorn: 'https://mapterhorn.com/attribution', 'RO-LiDAR GeoQuickView': 'https://experience.arcgis.com/experience/a48e1284ad9f4b4cb8bb75bd96f57d49/page/webapp', OpenStreetMap: 'https://www.openstreetmap.org/copyright', 'geo-spatial.org (eHarta)': 'https://www.geo-spatial.org/vechi/articole/eHarta', 'Institutul Național al Patrimoniului (Culturalia)': 'https://culturalia.ro/', 'M. Ilie': 'https://github.com/iliemihai/harta-1864'};
 const sources = (full, brief) => `<span class="full">${Object.entries(SOURCES).reduce((t, [name, to]) => t.replace(name, `<a href="${to}" target="_blank" rel="noopener">${name}</a>`), full)}</span><span class="brief">${brief}</span>`;
 const credited = (layer, text, brief) => Object.assign(layer, {getAttribution: () => sources(text(), brief)});       // its source is named in the language of the page
 // what a map shows and how large; on a phone the source in brief, until it is touched
@@ -605,7 +606,7 @@ const known = (async () => GIVEN.zones || (ALONE ? null : (await fetch('resoluti
 const corners = ([w, s, e, n]) => [[w, s], [e, s], [e, n], [w, n]].map(p => L.CRS.EPSG3857.unproject(L.point(p))), full = s => s.km && s.whole && !s.about.missing.length;
 const land = credited(country.relief({ready: known, hidden: box => [...scans.values()].some(s => !bare(s) && full(s) && corners(box).every(q => within(s.outline, q))), pane: 'relief', zIndex: 0}), () => TEXT.base, TILES.relief.brief).addTo(map);
 known.then(async () => GIVEN.names || (ALONE ? null : (await fetch('names.json')).json())).then(d => { if (!d) return; towns = d.places.split(';').map(p => { const [name, lat, lon] = p.split(','); return [name, 43 + lat / 1e3, 20 + lon / 1e3]; }); country.names(map, d, 'names'); if (room === 'site') bench.speak(); }).catch(e => console.error(e));
-const military = age => credited(country.military(age, {ready: known, pane: 'over'}), () => `${TEXT.maps[age]}: ${TILES.old.source}`, (age === 'szathmari' ? 'M. Ilie, ' : '') + TILES.old.brief);
+const military = age => credited(country.military(age, {ready: known, pane: 'over'}), () => age === 'topo' ? `${TEXT.maps.topo}: ${TILES.topo.source}; ${TEXT.maps.plans}: ${TILES.old.source}` : `${TEXT.maps[age]}: ${TILES.old.source}`, age === 'topo' ? TILES.topo.brief : (age === 'szathmari' ? 'M. Ilie, ' : '') + TILES.old.brief);
 const over = {satellite: web(TILES.satellite), ...Object.fromEntries(Object.keys(TEXT.maps).map(k => [k, military(k)]))};
 let towns = [];               // [name, lat, lon]
 const streets = credited(new Streets('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom: 20, maxNativeZoom: 19}), () => TEXT.streets, '© OpenStreetMap');
@@ -647,7 +648,7 @@ function dress() {
   [...$('views').children, ...faces.children].forEach(b => { b.hidden = inside() && b.dataset.name === 'old'; b.setAttribute('aria-checked', b.dataset.name === (inside() ? drape : view)); });       // on the ground in 3D the military map cannot be read
   part(); tint();
 }
-const NEAREST = {plans: 16, soviet: 15, szathmari: 15};       // from closer an old map cannot be read
+const NEAREST = {plans: 16, topo: 16, soviet: 15, szathmari: 15};       // from closer an old map cannot be read
 function wear(name, which = age) {
   if (inside()) { drape = name; clothe(); return dress(); }
   view = name; age = which;

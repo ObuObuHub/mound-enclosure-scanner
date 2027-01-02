@@ -1,6 +1,6 @@
 /* What lies under the scans, over the whole country. The relief, as RO-LiDAR GeoQuickView (A. Hegyi, arXiv:2606.08876) shows the
    terrain models that ANCPI has published: at each place the finest, and where it has a gap, the next one. The old military maps of
-   geo-spatial.org (eHarta), one over another in the same way, and the map of Wallachia of 1864. And the names of towns and villages. */
+   geo-spatial.org (eHarta) and Culturalia, one over another in the same way, and the map of Wallachia of 1864. And the names of towns and villages. */
 const country = (() => {
   const SIDE = 256, WORLD = 20037508.342789244, MOST = 6, KEPT = 80, LEVEL = 155, CLEAR = 1.8, STRONG = 56, LEAST = .0025, AFAR = 10, BORDER = 12;      // MOST: pictures asked for at a time; LEVEL: the grey of level ground; CLEAR, STRONG, LEAST: see `strength`; AFAR: below this zoom the country is seen from afar, below BORDER it ends at its border
   const ALL = [-WORLD, -WORLD, WORLD, WORLD], meet = (a, b) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1], place = ({z, x, y}) => { const s = 2 * WORLD / 2 ** z; return [x * s - WORLD, WORLD - (y + 1) * s, (x + 1) * s - WORLD, WORLD - y * s]; };
@@ -172,21 +172,25 @@ const country = (() => {
     cut.delete(url); cut.set(url, it); if (cut.size > 20) cut.delete(cut.keys().next().value);
     return it;
   }
-  // The Romanian plans 1:20,000: the sheets of eHarta, each cut at its frame, all of them joined. Squares of 1024 dots at zooms 14, 12, 10, 8 and 6, as fine as those of 256 two zooms closer. They lie in several places, from west
-  // to east: FROM, the column of zoom 14 where each begins. HAVE: the squares of zoom 12 that have something on them, a bit each, row by row; GRID: the first column and row, how many columns and rows.
-  const FROM = [9108, 9212, 9248, 9284, 9324, 9360, 9404, 9456], GRID = [2277, 1418, 111, 79], HAVE = atob('AAAAAAAAAAAAHwAAAAAAAAAAAAAAAIAPAAAAAAAAAAAAAAAA+B8AAAAAAAAAwAcAAAD/fwAAAAAAAAD8fwAAgP8/AAAAAAAAAP4/AADA/x8AAAAAAADA////8P//DwAAAAAAAOD//3////8HAAAAAAAA////v////wMAAAAAAPD/////////AQAAAAAA+P////////8DAAAAAAD8/////////wEAAAAAAP7/////////AAAAAAAA//////////8BAAAAAOD//////////wAAAAAA8P////////9/AAAAAAD4//////f//z8AAAAAAP//////////HwAAAACA//////////8PAAAAAMD//////////38AAAAA+P//////////PwAAAAD8//////////9/AAAAAP7//////////z8AAAAA////////////BwAAAID///////////8PAAAA8P//9////////wcAAAD4////////////AwAAAPz///////////8HAAAA/v///////////wMAAMD/////////////AQAA4P////////////8AAADw////////////fwAAAPj///////////8/AAAA/P///////////x8AAPz/////////////DwAA/v////////////8BAPD//////////////wAA+P////////////9/AAD8/////////////z8AAP7/////////////HwAA//////////////8HAAD+/////////////x8AAPj/////////gf//DwAA/P/////////A//8HAAD+////////f+D//wEAAP//////////8///AACA/////wfv///5/38AAMD/////A8D/+///PwAA4P////8B4P/9//8f+APw//9/AAD8//v//z//AeD//wMAAP7z3f///88fwP//AQD+/////////w8A//8AAP//////////B4D/fwCA3/////////8BwP+//8Hv/////////wDg/9////////////9/APD/4////////////z8A+P/x////////////HwD8//v///////////8DAP7//f///7//////fwAA/P////////////8/AAD4/////////////wMAAID///////////9/AAAAwP///////////z8AAADg////////////HwAAAAD///////////8DAAAAgP///////////wEAAADA////////////AAAAAID//////////38AAAAAAP//////////PwAAAACA////7/////8fAAAAAMD//////w/+/w8AAAAA4P////9/APj/BwAAAADw/////T8AwP8BAAAAAPj/////BwCA/wAAAAAA4Pv///8AAMB/AAAAAAAAAL//PwAAAD4AAAAAAAAAgP8fAAAAAAAAAAAAAAAA+AAAAAAAAAA=');
-  const kept = (at, X, Y) => {
-    const s = 2 ** (12 - at), n = Math.max(1, s), a = Math.floor(X * s) - GRID[0], b = Math.floor(Y * s) - GRID[1];
-    for (let j = Math.max(0, b); j < Math.min(GRID[3], b + n); j++) for (let i = Math.max(0, a); i < Math.min(GRID[2], a + n); i++) { const q = j * GRID[2] + i; if (HAVE.charCodeAt(q >> 3) >> (q & 7) & 1) return true; }
-    return false;
-  };
-  const plans = {name: '1:20,000', first: 0, last: 16, box: ALL, queue: job => job(), async drawn({z, x, y}) {
-    const at = 2 * Math.ceil(z / 2) - 2, k = 2 ** (at + 2 - z), X = x * k >> 2, Y = y * k >> 2;
-    if (!kept(at, X, Y)) return null;
-    const image = await part(`https://obuobuhub.github.io/romania-20k-tiles-${Math.max(1, FROM.filter(v => v <= X * 2 ** (14 - at)).length)}/${at}/${X}/${Y}.avif`); if (!image) return null;
-    const {sheet, pen} = blank(); pen.imageSmoothingQuality = 'high'; pen.drawImage(image, x * k % 4 * SIDE, y * k % 4 * SIDE, k * SIDE, k * SIDE, 0, 0, SIDE, SIDE);
-    return sheet;
-  }};
+  // Two maps are kept whole, each sheet cut at its frame and all of them joined: the Romanian plans 1:20,000 (from the sheets of eHarta) and the topographic map 1:25,000 (from those of Culturalia). Squares of 1024 dots at zooms 14,
+  // 12, 10, 8 and 6, as fine as those of 256 two zooms closer. Each lies in several places, from west to east: `from`, the column of zoom 14 where each begins. `bits`: the squares of zoom 12 that have something on them, a bit each, row by
+  // row; `grid`: the first column and row, how many columns and rows.
+  function joined(name, tiles, from, grid, bits) {
+    const have = atob(bits), kept = (at, X, Y) => {
+      const s = 2 ** (12 - at), n = Math.max(1, s), a = Math.floor(X * s) - grid[0], b = Math.floor(Y * s) - grid[1];
+      for (let j = Math.max(0, b); j < Math.min(grid[3], b + n); j++) for (let i = Math.max(0, a); i < Math.min(grid[2], a + n); i++) { const q = j * grid[2] + i; if (have.charCodeAt(q >> 3) >> (q & 7) & 1) return true; }
+      return false;
+    };
+    return {name, first: 0, last: 16, box: ALL, queue: job => job(), async drawn({z, x, y}) {
+      const at = 2 * Math.ceil(z / 2) - 2, k = 2 ** (at + 2 - z), X = x * k >> 2, Y = y * k >> 2;
+      if (!kept(at, X, Y)) return null;
+      const image = await part(`https://obuobuhub.github.io/${tiles}-${Math.max(1, from.filter(v => v <= X * 2 ** (14 - at)).length)}/${at}/${X}/${Y}.avif`); if (!image) return null;
+      const {sheet, pen} = blank(); pen.imageSmoothingQuality = 'high'; pen.drawImage(image, x * k % 4 * SIDE, y * k % 4 * SIDE, k * SIDE, k * SIDE, 0, 0, SIDE, SIDE);
+      return sheet;
+    }};
+  }
+  const plans = joined('1:20,000', 'romania-20k-tiles', [9108, 9212, 9248, 9284, 9324, 9360, 9404, 9456], [2277, 1418, 111, 79], 'AAAAAAAAAAAAHwAAAAAAAAAAAAAAAIAPAAAAAAAAAAAAAAAA+B8AAAAAAAAAwAcAAAD/fwAAAAAAAAD8fwAAgP8/AAAAAAAAAP4/AADA/x8AAAAAAADA////8P//DwAAAAAAAOD//3////8HAAAAAAAA////v////wMAAAAAAPD/////////AQAAAAAA+P////////8DAAAAAAD8/////////wEAAAAAAP7/////////AAAAAAAA//////////8BAAAAAOD//////////wAAAAAA8P////////9/AAAAAAD4//////f//z8AAAAAAP//////////HwAAAACA//////////8PAAAAAMD//////////38AAAAA+P//////////PwAAAAD8//////////9/AAAAAP7//////////z8AAAAA////////////BwAAAID///////////8PAAAA8P//9////////wcAAAD4////////////AwAAAPz///////////8HAAAA/v///////////wMAAMD/////////////AQAA4P////////////8AAADw////////////fwAAAPj///////////8/AAAA/P///////////x8AAPz/////////////DwAA/v////////////8BAPD//////////////wAA+P////////////9/AAD8/////////////z8AAP7/////////////HwAA//////////////8HAAD+/////////////x8AAPj/////////gf//DwAA/P/////////A//8HAAD+////////f+D//wEAAP//////////8///AACA/////wfv///5/38AAMD/////A8D/+///PwAA4P////8B4P/9//8f+APw//9/AAD8//v//z//AeD//wMAAP7z3f///88fwP//AQD+/////////w8A//8AAP//////////B4D/fwCA3/////////8BwP+//8Hv/////////wDg/9////////////9/APD/4////////////z8A+P/x////////////HwD8//v///////////8DAP7//f///7//////fwAA/P////////////8/AAD4/////////////wMAAID///////////9/AAAAwP///////////z8AAADg////////////HwAAAAD///////////8DAAAAgP///////////wEAAADA////////////AAAAAID//////////38AAAAAAP//////////PwAAAACA////7/////8fAAAAAMD//////w/+/w8AAAAA4P////9/APj/BwAAAADw/////T8AwP8BAAAAAPj/////BwCA/wAAAAAA4Pv///8AAMB/AAAAAAAAAL//PwAAAD4AAAAAAAAAgP8fAAAAAAAAAAAAAAAA+AAAAAAAAAA=');
+  const topo = joined('1:25,000', 'romania-25k-tiles', [9112, 9208, 9240, 9272, 9304, 9340, 9376, 9412, 9460], [2278, 1418, 109, 78], 'AAAAAAAAAAAADwAAAAAAAAAAAAAAAP4HAAAAAAAAADgAAADA/wEAAAAAAAAABwAAAPg/AAAAAAAAAPwfAACA/x8AAAAAAADg//8f/P//AwAAAAAAAPz//4P//38AAAAAAADA/////f//DwAAAAAAgP////////8DAAAAAADw////////fwAAAAAAgP////////8PAAAAAADw/////////wMAAAAAAP////////9/AAAAAADg/////////w8AAAAAAPz/////////BwAAAADg//////////8AAAAAAPz/////////HwAAAADA//////////8fAAAAAPj//////////wMAAACA////////////AAAAAPD//////////x8AAAAA/v//////////BwAAAPD///////////8AAAAA/v//////////HwAAAMD///////////8DAAAA/P///////////wEAAID///////////8/AAAA8P///////////wcAAID/////////////AAAA8P///////////x8AAAD+////////////BwAAwP////////////8AAAD8////////////HwAA+P////////////8BAAD/////////////PwCA//////////////8HAPD//////////////wAA/v////////////8fAMD//////////////wAA+P////////////8fAAD//////////////wcAAP//////////////AQDA/////////////z8AAPj/////////////BwAA/P////////////8AAID///////8A/P//HwAA8P//////H4D///8DAAD+//////8D+P///wB/wP//////D8D///8f/h/w/////z8A+P///8P/A/7/////////////+3+A////////////////D8D///////////////8BwP//////////////PwD+//////////////8HwP///////////////wD4//////////////8fAP///////////////wHg//////////////8/APz//////////////wcA/P////////////8DAAD+////////////HwAAwP////////////8DAACA////////////fwAAAPD///////////8HAAAAwP//////////fwAAAAD4//////////8PAAAAAP///////////wEAAACA//////////8/AAAAAOD//////////wcAAAAA/P//////////AAAAAAD+/////3/4/x8AAAAA8P////8fAPD/AwAAAAD+/////wEA8B8AAAAAwP////8/AAD+AwAAAADg8////wEAgH8AAAAAAADg//8fAACADwAAAAAAAAAAfAAAAAAAAA==');
   const soviet = sheets('mozaic_soviet_50k', 15, 8, [[[2925000, 6133610], [3010000, 6131850], [3010000, 6170000], [2925000, 6170000]], [[2800000, 5414000], [2870000, 5413610], [2870000, 5390000], [2800000, 5390000]]]);
   const wide = sheets('mozaic_soviet100k', 14, 8, [square(2448600, 6051100, 2505100, 6107300), square(2726900, 5413500, 2783400, 5465900)]);
   const austrian = sheets('mozaic_austrian_200k', 13, 2, [square(2987370, 6023907, 3100248, 6193804)]);
@@ -212,7 +216,7 @@ const country = (() => {
     return sheet;
   }
   const szathmari = {name: '1864', first: 7, last: 15, box: [2459151, 5357088, 3169060, 5765261], queue: old, drawn}, wallachian = ({x, y}) => within(drawing, ...dots(x, y));
-  const OLD = {plans: [plans, soviet, wide, austrian], soviet: [soviet, wide, austrian], szathmari: [szathmari, soviet, wide, austrian]};
+  const OLD = {plans: [plans, soviet, wide, austrian], topo: [topo, plans, soviet, wide, austrian], soviet: [soviet, wide, austrian], szathmari: [szathmari, soviet, wide, austrian]};
   function opened(d, afar, gap) {
     const n = SIDE * SIDE, ink = new Uint16Array(n), clear = near => { for (let k = 0; k < n; k++) if (near[k] > 0) d[4 * k + 3] = 0; };
     let some = 0;
