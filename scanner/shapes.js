@@ -61,22 +61,22 @@ const shapes = (() => {
   const kml = (all, told, title, plane) => `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${safe(title)}</name><Style id="s"><LineStyle><color>ff00e1ff</color><width>3</width></LineStyle><PolyStyle><color>3300e1ff</color></PolyStyle></Style>\n${all.map(s => {
     const p = degrees(s.at, plane), text = (s.kind === 'area' ? [...p, p[0]] : p).map(q => q.join(',')).join(' ');
     return `<Placemark><name>${safe(s.name)}</name><description>${safe(told(s).map(([k, v]) => `${k}: ${v}`).join('\n'))}</description><styleUrl>#s</styleUrl>${s.kind === 'point' ? `<Point><coordinates>${text}</coordinates></Point>` : s.kind === 'line' ? `<LineString><tessellate>1</tessellate><coordinates>${text}</coordinates></LineString>` : `<Polygon><outerBoundaryIs><LinearRing><coordinates>${text}</coordinates></LinearRing></outerBoundaryIs></Polygon>`}</Placemark>`; }).join('\n')}\n</Document></kml>\n`;
-  // AutoCAD R12, which every drawing program reads: lines in space, each kind on its layer
-  function dxf(all, g, layers, named) {
-    const put = (...pairs) => pairs.map(([c, v]) => `${String(c).padStart(3)}\r\n${v}\r\n`).join(''), high = (e, n) => { const z = height(g, e, n); return (z === z ? z + g.low : 0).toFixed(3); }, xyz = (e, n) => { const [x, y] = named.at(e, n); return [[10, x.toFixed(3)], [20, y.toFixed(3)], [30, high(e, n)]]; };
+  // AutoCAD R12, which every drawing program reads: lines in space, each kind on its layer. `beneath(s)`: the ground that a shape is measured on
+  function dxf(all, beneath, layers, named) {
+    let g = null; const put = (...pairs) => pairs.map(([c, v]) => `${String(c).padStart(3)}\r\n${v}\r\n`).join(''), high = (e, n) => { const z = height(g, e, n); return (z === z ? z + g.low : 0).toFixed(3); }, xyz = (e, n) => { const [x, y] = named.at(e, n); return [[10, x.toFixed(3)], [20, y.toFixed(3)], [30, high(e, n)]]; };
     let out = put([0, 'SECTION'], [2, 'ENTITIES']);
     for (const s of all) {
-      const on = [8, plain(layers[s.kind])];
+      const on = [8, plain(layers[s.kind])]; g = beneath(s);
       if (s.kind !== 'point') out += put([0, 'POLYLINE'], on, [66, 1], [10, '0.0'], [20, '0.0'], [30, '0.0'], [70, s.kind === 'area' ? 9 : 8]) + s.at.map(p => put([0, 'VERTEX'], on, ...xyz(...p), [70, 32])).join('') + put([0, 'SEQEND'], on);
       s.at.forEach((p, i) => { const [x, y] = named.at(...p); out += put([0, 'POINT'], on, ...xyz(...p)) + put([0, 'TEXT'], on, [10, (x + .5).toFixed(3)], [20, (y + .5).toFixed(3)], [30, high(...p)], [40, '1.0'], [1, plain(s.kind === 'point' ? s.name : i ? String(i + 1) : `${s.name} - 1`)]); });
     }
     return out + put([0, 'ENDSEC'], [0, 'EOF']);
   }
   // a table of points, as surveys give them: number, north, east, height
-  function csv(all, g, columns, comma, plane, named) {
+  function csv(all, beneath, columns, comma, plane, named) {
     const sep = comma ? ';' : ',', n = (v, d) => fixed(v, d).replace('.', comma ? ',' : '.'), q = s => /[";,\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
     const other = named && named.system, head = named ? columns.map((c, i) => q(other && (i === 2 || i === 3) ? `${c}, ${other}` : c)) : columns.filter((c, i) => i !== 2 && i !== 3);
-    return '\ufeff' + [head, ...all.flatMap(s => s.at.map(([e, m], i) => { const [lon, lat] = plane.wgs(e, m), [x, y] = named ? named.at(e, m) : []; return [q(s.name), i + 1, ...named ? [n(y, 2), n(x, 2)] : [], n(height(g, e, m) + g.low, g.source === 'RO-LiDAR' ? 1 : 2), n(lat, 7), n(lon, 7)]; }))].map(r => r.join(sep)).join('\r\n') + '\r\n';
+    return '\ufeff' + [head, ...all.flatMap(s => s.at.map(([e, m], i) => { const g = beneath(s), [lon, lat] = plane.wgs(e, m), [x, y] = named ? named.at(e, m) : []; return [q(s.name), i + 1, ...named ? [n(y, 2), n(x, 2)] : [], n(height(g, e, m) + g.low, g.source === 'RO-LiDAR' ? 1 : 2), n(lat, 7), n(lon, 7)]; }))].map(r => r.join(sep)).join('\r\n') + '\r\n';
   }
   // the heights themselves, for GIS: GeoTIFF in Stereo 70, or in a plane of its own, which the file then describes
   function tif(g, {middle}) {

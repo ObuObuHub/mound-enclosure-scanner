@@ -19,8 +19,9 @@ two old maps can stand beside the relief. Next to them are a profile of the grou
 [![A mound in a page saved from the scanner](assets/figs/scanner.jpg)](https://obuobuhub.github.io/mound-enclosure-scanner/)
 
 The *3D* button above the map raises the ground that it shows: all that was scanned, with what was found standing on it, or any other square of
-the country, 250 m to 10 km wide. A click on a place opens it from there. Cells go from 0.5 m, for one place, to 8 m, for a square of 10 km. Opened
-large, the 3D is a table to work at:
+the country, 250 m to 10 km wide. A click on a place opens it from there. Cells go from 0.5 m, for one place, to 8 m, for a square of 10 km;
+seen from near, the part in view is read again in finer ones, down to 0.5 m, with a sharper satellite picture. Opened large, the 3D is a table
+to work at:
 
 [![A profile across Sarmizegetusa Regia, in 3D](assets/figs/site.jpg)](https://obuobuhub.github.io/mound-enclosure-scanner/?e=368255&n=459468&size=500&name=Sarmizegetusa+Regia)
 

@@ -225,9 +225,9 @@ async function flown(box) {
 }
 
 // ── wide ground ──  `made`: how many cells each source gave
-async function broadly({west, north, n, cell}, gone) {
+async function broadly({west, north, n, cell}, gone, keep = false) {
   const by = cell / STEP, size = n * cell, sum = new Float64Array(n * n), count = new Uint16Array(n * n), held = new Uint8Array(n * n), made = {}, jobs = [];
-  for (let a = Math.floor((north - size) / 1e3); a <= Math.floor((north - 1) / 1e3); a++) for (let b = Math.floor(west / 1e3); b <= Math.floor((west + size - 1) / 1e3); b++) jobs.push(kilometre(a, b, false).then(t => {
+  for (let a = Math.floor((north - size) / 1e3); a <= Math.floor((north - 1) / 1e3); a++) for (let b = Math.floor(west / 1e3); b <= Math.floor((west + size - 1) / 1e3); b++) jobs.push(kilometre(a, b, keep).then(t => {
     if (!t || gone()) return; const c0 = (b * 1e3 - west) / STEP, r0 = (north - (a + 1) * 1e3) / STEP, bare = new Uint8Array(400).fill(1), part = (i, j) => (i / 25 | 0) * 20 + (j / 25 | 0);
     for (let i = 0; i < 500; i++) for (let j = 0; j < 500; j++) if (!t.gap[i * 500 + j]) bare[part(i, j)] = 0;          // a square of 50 m without any height was not surveyed: another source gives it. A smaller gap stays one
     for (let i = Math.max(0, -r0); i < 500 && r0 + i < n * by; i++) for (let j = Math.max(0, -c0), o = ((r0 + i) / by | 0) * n; j < 500 && c0 + j < n * by; j++) { const k = o + ((c0 + j) / by | 0), q = i * 500 + j; if (!t.gap[q]) { sum[k] += t.z[q]; count[k]++; } else if (bare[part(i, j)]) continue; held[k] = 1; }
@@ -382,11 +382,39 @@ async function ground({e, n: north, side, cell, given, plane}, tell, gone) {
   let z = native ? bridged(native.map(v => v === v ? v - low : 0), Uint8Array.from(native, v => v === v ? 0 : 1), n) : by > 1 ? held(spread(full, n2, by), full, n, by, from ? 1e9 : 0) : full;
   const about = {e: E, n: N, side, cell, size: side / cell, low, source, made, from, map: [X, Y, (p[0] - q[0]) / 1e3, (p[1] - q[1]) / 1e3, (r[0] - s[0]) / 1e3, (r[1] - s[1]) / 1e3]};
   const finest = Math.max(1, cell), shade = z => { const k = finest / cell; return inner(skyView(k > 1 ? gathered(z, n, k) : z, n / k, finest), n / k, around / finest); };
-  about.wide = reach(full, n2, step); const land = spread(landform(full, gap2, n2, step, about.wide), n2, by), more = source === 'LAKI III' && cell < STEP, give = last => { const sky = shade(z.map((v, k) => v - land[k])); open = {z, n, cell, m, about}; tell({...about, last, z: inner(z, n, m), land: inner(land, n, m), sky, gap: inner(unknown, n, m)}); };
+  about.wide = reach(full, n2, step); const land = spread(landform(full, gap2, n2, step, about.wide), n2, by), more = source === 'LAKI III' && cell < STEP, give = last => { const sky = shade(z.map((v, k) => v - land[k])); open = {z, land, gap: unknown, n, cell, m, about}; tell({...about, last, z: inner(z, n, m), land: inner(land, n, m), sky, gap: inner(unknown, n, m)}); };
   if (gone()) return;
   give(!more); if (!more) return;
   await null; const fine = await sharpened(z, full, {...box, n, cell}, by); if (gone()) return;
   if (fine) z = fine; give(true);
+}
+// ── a part of the open block, for who looks at it from near ──
+const stretched = (a, n, by) => {                             // `by` times as many cells each way, along a smooth curve through those there are
+  const m = n * by, line = new Float32Array(m * n), out = new Float32Array(m * m), to = Array.from({length: m}, (_, k) => { const p = (k + .5) / by - .5, c = Math.floor(p); return [four(p - c), ...[-1, 0, 1, 2].map(i => Math.max(0, Math.min(n - 1, c + i)))]; });
+  for (let i = 0; i < n; i++) { const o = i * n; for (let j = 0; j < m; j++) { const [w, p, q, r, t] = to[j]; line[i * m + j] = w[0] * a[o + p] + w[1] * a[o + q] + w[2] * a[o + r] + w[3] * a[o + t]; } }
+  for (let i = 0; i < m; i++) { const [[a, b, c, d], ...at] = to[i], [p, q, r, t] = at.map(k => k * m), o = i * m; for (let j = 0; j < m; j++) out[o + j] = a * line[p + j] + b * line[q + j] + c * line[r + j] + d * line[t + j]; }
+  return out;
+};
+// It has the cells of a smaller block, and seen from afar nothing changes: every cell of the block keeps its height, and the landform is that of the block. Tells of it twice where there
+// is more to come. `block`: the middle and the side of the block, as it was told of; `left`, `down`: m from the north-western corner of the block; `around`: m of ground read around it; `level`: how much it is smoothed as it is shown, which is what `rise` tells; `detailed`: whether it has the detail of the pictures; `given`: as in ground().
+async function closer({block, left, down, side, cell, around, level, given}, tell, gone) {
+  if (!open || [open.about.e, open.about.n, open.about.side].some((v, k) => v !== block[k])) throw new Error('another block is open');
+  const {z: whole, land: broad, gap: bare, n: wide, cell: C, m: rim, about} = open, by = C / cell, N = (side + 2 * around) / C, n = N * by, m = around / cell, west = about.e - about.side / 2 + left, north = about.n + about.side / 2 - down, low = about.low;
+  const r0 = (down - around) / C + rim, c0 = (left - around) / C + rim, part = a => { const o = new a.constructor(N * N); for (let i = 0; i < N; i++) o.set(a.subarray((r0 + i) * wide + c0, (r0 + i) * wide + c0 + N), i * N); return o; }, known = part(whole), none = part(bare), land = stretched(part(broad), N, by), rough = stretched(known, N, by);
+  const step = Math.max(STEP, cell), k2 = step / cell, n2 = n / k2, box = {west: west - around, north: north + around, n: n2, cell: step}, fine = {...box, n, cell}, share = z => { let t = 0; for (const v of z) if (v === v) t++; return t / z.length; };
+  let z2 = given || (cell < STEP ? await surveyed(box) : (await broadly(box, gone, cell === STEP)).z), native = null, lidar = !given && cell < STEP; if (gone()) return;
+  if (lidar && share(z2) < .98) {                             // the survey that holds more of it, as for a small block; where there is none, what a wide block has
+    const z = await flown(fine), other = z && gathered(z, n, k2); if (gone()) return;
+    if (other && share(other) > share(z2)) { z2 = other; native = z; lidar = false; }
+    if (share(z2) < .5) { const w = await broadly(box, gone); if (gone()) return; z2 = w.z; native = null; lidar = false; }
+  }
+  const settled = z => { for (let go = 0; go < 3; go++) { const off = gathered(z, n, by).map((v, k) => known[k] - v); if (off.every(v => Math.abs(v) < .002)) break; const more = stretched(off, N, by); for (let k = 0; k < z.length; k++) z[k] += more[k]; } return z; };
+  const read = native || z2, k1 = native ? 1 : k2, gap = Uint8Array.from({length: n * n}, (_, k) => { const i = k / n | 0, j = k % n, v = read[(i / k1 | 0) * (n / k1) + (j / k1 | 0)]; return v !== v && none[(i / by | 0) * N + (j / by | 0)]; });
+  const mid = k2 > 1 ? gathered(rough, n, k2) : rough, full = z2.map((v, k) => v === v ? v - low : mid[k]), z = settled(native ? native.map((v, k) => v === v ? v - low : rough[k]) : k2 > 1 ? held(spread(full, n2, k2), full, n, k2, 0) : full);
+  const finest = Math.max(1, cell), over = finest / cell, how = SMOOTHER[level || 0];
+  const less = z => z.map((v, k) => v - land[k]), give = (z, last, detailed = false) => { const out = less(z); tell({last, detailed, e: west + side / 2, n: north - side / 2, side, cell, size: side / cell, low, source: about.source, z: inner(z, n, m), land: inner(land, n, m), gap: inner(gap, n, m), sky: inner(skyView(over > 1 ? gathered(out, n, over) : out, n / over, finest), n / over, around / finest), rise: inner(how ? less(smoothed(z, n, cell, {...how, reach: Math.max(1, Math.round(how.reach / Math.sqrt(cell)))})) : out, n, m)}); };
+  give(z, !lidar); if (!lidar) return;
+  await null; const more = gone() ? null : await sharpened(z, full, fine, k2); if (!gone()) give(more ? settled(more) : z, true, !!more);
 }
 function soften(level) { const {z, n, cell, m} = open, how = SMOOTHER[level]; return inner(how ? smoothed(z, n, cell, {...how, reach: Math.max(1, Math.round(how.reach / Math.sqrt(cell)))}) : z, n, m); }
 
@@ -447,13 +475,14 @@ async function square({z, x, y}) {
 }
 
 // ── what the page asks ──
-let turn = 0;
+let turn = 0, glance = 0;
 const shelf = o => Object.values(o).filter(ArrayBuffer.isView).map(a => a.buffer);
 self.onmessage = async ({data: {id, ask, ...about}}) => {
   const tell = (o, last = true) => self.postMessage({id, last, ...o}, shelf(o));
   try {
     if (!honest) throw new Error('altered');
     if (ask === 'ground') { const mine = ++turn; await ground(about, o => mine === turn && tell(o, o.last !== false), () => mine !== turn); if (mine !== turn) tell({left: true}); }
+    else if (ask === 'closer') { const mine = ++glance, was = turn, block = open, gone = () => mine !== glance || was !== turn || block !== open; await closer(about, o => !gone() && tell(o, o.last), gone); if (gone()) tell({left: true}); }
     else if (ask === 'soften') tell({z: soften(about.level)});
     else if (ask === 'square') tell(await square(about));
   } catch (e) { console.error(e); self.postMessage({id, last: true, error: e.message}); }

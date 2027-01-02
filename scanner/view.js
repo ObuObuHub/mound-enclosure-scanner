@@ -1,16 +1,23 @@
 /* A site in 3D. Its ground wears the LiDAR relief or the satellite picture, each with the local relief in colours; lines, outlines and points are drawn
    on it, and measured on the heights as they were read, however the ground is shown. */
-function siteView({TEXT, fill, num, el, still, tiles, seen}) {
+function siteView({TEXT, fill, num, el, still, tiles, web, seen}) {
   const RAD = Math.PI / 180, INK = '#1f282d', MARK = '#ffe100', WORLD = stereo.HALF, LIGHT = [-.612, .612];       // LIGHT: from the upper left, about 30 degrees above the horizon; it stays with the viewer
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   const canvas = el('canvas', {tabindex: 0, role: 'img'}), notes = el('canvas', {class: 'notes', 'aria-hidden': 'true'}), pen = notes.getContext('2d'), gl = canvas.getContext('webgl2', {antialias: devicePixelRatio >= 1.5});
   if (!gl) throw new Error('no WebGL 2 here');
 
   // ── drawing ──
-  const exact = '#version 300 es\n precision highp float; precision highp int; precision highp sampler2D;';
-  const shared = `uniform sampler2D ground; uniform mat4 see; uniform int n; uniform float cell, times, boost;
-    float cellHigh(ivec2 k) { vec2 h = texelFetch(ground, k, 0).rg; return (h.r + h.g * (1. + (boost - 1.) / (1. + abs(h.g) / 2.5))) * times; }      // the same as raised() below
-    float high(vec2 at) { vec2 p = clamp(vec2(at.x, -at.y) / cell + .5 * float(n) - .5, vec2(0.), vec2(float(n) - 1.001)); ivec2 k = ivec2(p); vec2 f = p - vec2(k); return mix(mix(cellHigh(k), cellHigh(k + ivec2(1, 0)), f.x), mix(cellHigh(k + ivec2(0, 1)), cellHigh(k + ivec2(1, 1)), f.x), f.y); }`;
+  const exact = '#version 300 es\n precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;';
+  // A part of the ground can be there in finer cells too, for who looks at it from near: `close` are its edges west, south, east and north, in m from the middle of the block, `melt`
+  // the width in which it melts into the block along each of them. within(): 1 inside it, 0 outside, the same as inside() below.
+  const parted = `uniform vec4 close, melt; float within(vec2 at) { vec4 d = vec4(at - close.xy, close.zw - at) / melt; return smoothstep(.1, 1., min(min(d.x, d.y), min(d.z, d.w))); }`;
+  const shared = `uniform sampler2D ground, ground2; uniform mat4 see; uniform int n, n2; uniform float cell, cell2, times, boost; ${parted}
+    float cellHigh(sampler2D from, ivec2 k) { vec2 h = texelFetch(from, k, 0).rg; return (h.r + h.g * (1. + (boost - 1.) / (1. + abs(h.g) / 2.5))) * times; }      // the same as raised() below
+    float between(sampler2D from, vec2 p, int n) { p = clamp(p - .5, vec2(0.), vec2(float(n) - 1.001)); ivec2 k = ivec2(p); vec2 f = p - vec2(k); return mix(mix(cellHigh(from, k), cellHigh(from, k + ivec2(1, 0)), f.x), mix(cellHigh(from, k + ivec2(0, 1)), cellHigh(from, k + ivec2(1, 1)), f.x), f.y); }
+    float high(vec2 at) {
+      float w = within(at), h = w < 1. ? between(ground, vec2(at.x, -at.y) / cell + .5 * float(n), n) : 0.;
+      return w > 0. ? mix(h, between(ground2, vec2(at.x - close.x, close.w - at.y) / cell2, n2), w) : h;
+    }`;
   function program(vertex, fragment) {
     const p = gl.createProgram();
     [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]].forEach(([kind, text]) => { const s = gl.createShader(kind); gl.shaderSource(s, exact + text); gl.compileShader(s); gl.attachShader(p, s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(gl.getShaderInfoLog(s)); });
@@ -18,25 +25,30 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
     return {p, at: new Proxy({}, {get: (kept, k) => k in kept ? kept[k] : kept[k] = gl.getUniformLocation(p, k)})};
   }
   const land = program(`${shared}
-    uniform int part, skip; uniform float low; out vec2 at;
-    void main() {                                             // part 0: the ground, strip by strip; part 1: the four sides of the block
-      int along = min((gl_VertexID >> 1) * skip, n - 1), foot = gl_VertexID & 1, last = n - 1;
-      ivec2 k = part == 0 ? ivec2(along, min((gl_InstanceID + foot) * skip, last)) : gl_InstanceID == 0 ? ivec2(along, 0) : gl_InstanceID == 1 ? ivec2(along, last) : gl_InstanceID == 2 ? ivec2(0, along) : ivec2(last, along);
-      at = vec2(k.x, last - k.y) * cell - .5 * float(last) * cell;
-      gl_Position = see * vec4(at, part == 1 && foot == 1 ? low : cellHigh(k), 1.);
+    uniform int part, skip; uniform ivec4 piece; uniform float low; out vec2 at;
+    void main() {                                             // part 0: a piece of the ground, strip by strip; part 1: the four sides of the block; part 2: a piece of what is there in finer cells
+      int foot = gl_VertexID & 1, last = n - 1; float edge = .5 * float(last) * cell;
+      if (part == 1) {
+        int along = min((gl_VertexID >> 1) * skip, last); ivec2 k = gl_InstanceID == 0 ? ivec2(along, 0) : gl_InstanceID == 1 ? ivec2(along, last) : gl_InstanceID == 2 ? ivec2(0, along) : ivec2(last, along);
+        at = vec2(k.x, last - k.y) * cell - edge; gl_Position = see * vec4(at, foot == 1 ? low : high(at), 1.); return;
+      }
+      ivec2 k = min(piece.xy + ivec2(gl_VertexID >> 1, gl_InstanceID + foot) * skip, piece.zw);
+      if (part == 0) { at = vec2(k.x, last - k.y) * cell - edge; gl_Position = see * vec4(at, cellHigh(ground, k), 1.); return; }
+      at = clamp(vec2(close.x, close.w) + vec2(float(k.x) + .5, -float(k.y) - .5) * cell2, -edge, edge); gl_Position = see * vec4(at, high(at), 1.);
     }`, `
-    in vec2 at; out vec4 ink;
-    uniform sampler2D lean, form, sky, drape; uniform int part, steps; uniform float times, boost, photo, shade, heat, half0, every, from, size, top, cell, split, cut; uniform vec2 right; uniform vec3 lamp;
+    in vec2 at; out vec4 ink; ${parted}
+    uniform sampler2D lean, form, sky, drape, lean2, form2, sky2; uniform sampler2DArray squares; uniform int part, steps, deep; uniform float times, boost, photo, shade, heat, half0, every, from, size, top, cell, cell2, split, cut, span, grain; uniform vec2 right; uniform vec3 lamp; uniform vec4 web, corner[4];
     vec2 sheet(vec2 at) { return vec2(at.x, -at.y) / size + .5; }
-    float up(vec2 at, float level) { return textureLod(form, sheet(at), level).g * times; }
+    vec2 sheet2(vec2 at) { return vec2(at.x - close.x, close.w - at.y) / (close.zw - close.xy); }
+    float up(vec2 at, float wide) { float w = within(at), h = textureLod(form, sheet(at), log2(max(1., wide / cell))).g; return (w > 0. ? mix(h, textureLod(form2, sheet2(at), log2(max(1., wide / cell2))).g, w) : h) * times; }      // what stands out of the landform, its mean over that many m
     float sun() {                                             // 1 where the lamp is seen past what stands out of the landform, 0 in full shadow; the ray climbs until nothing is higher
       float side = length(lamp.xy), rise = lamp.z / side, here = up(at, 0.), far = min((top - here) / rise, .25 * size), clear = 1.;
-      if (far < cell || steps == 0) return 1.;
+      if (far < (within(at) > 0. ? cell2 : cell) || steps == 0) return 1.;
       vec2 way = lamp.xy / side; float all = float(steps);
       for (int i = 1; i <= steps; i++) {                      // small steps near the point, where small things stand, longer ones farther away
         float s = float(i) / all, t = far * s * s; vec2 q = at + way * t;
         if (max(abs(q.x), abs(q.y)) > .5 * size) break;
-        clear = min(clear, 1. + (here + rise * t - up(q, log2(max(1., 2. * far * s / all / cell)))) / (.3 * rise * t + .03 * times));
+        clear = min(clear, 1. + (here + rise * t - up(q, 2. * far * s / all)) / (.3 * rise * t + .03 * times));
       }
       return smoothstep(0., 1., clear);
     }
@@ -56,17 +68,28 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
       if (shade > .5) return shaded(broad + fine);
       vec3 plane = normalize(vec3(-broad, 1.)), along = normalize(vec3(way, dot(broad, way)));
       float whole = mix(1., clamp(dot(plane, lamp) / lamp.z, 0., 1.7), .5), part = clamp(dot(normalize(vec3(-broad - fine, 1.)), along * side + plane * lamp.z) / lamp.z, 0., 1.9);
-      return whole * (.34 * mix(.3, 1., texture(sky, sheet(at)).r) + .66 * part * mix(.25, 1., sun())) * (1. - .3 * steep / (steep + .4));
+      return whole * (.34 * mix(.3, 1., mix(texture(sky, sheet(at)).r, texture(sky2, sheet2(at)).r, within(at))) + .66 * part * mix(.25, 1., sun())) * (1. - .3 * steep / (steep + .4));
+    }
+    // the satellite picture, and over it, from near, its finer squares, as far as they came. web: from m to squares of their first level, east and south; corner: where the squares that
+    // are held of each level begin, and where the first of them lies; grain: m across a dot of the first level; per: m across a point of the screen, which a level can be too fine for
+    vec3 picture(float per) {
+      vec3 c = texture(drape, sheet(at)).rgb; vec2 m = vec2(dot(web.xy, at), dot(web.zw, at));
+      for (int k = 0; k < deep; k++) {
+        float by = float(1 << k), few = 1. - smoothstep(1.5, 2.5, per * by / grain); vec2 q = m * by + corner[k].xy; if (few <= 0. || min(q.x, q.y) < .004 || max(q.x, q.y) > span - .004) continue;
+        vec4 s = textureLod(squares, vec3((q + corner[k].zw) / span, float(k)), 0.); c = mix(c, s.rgb / max(s.a, .004), s.a * few);
+      }
+      return c;
     }
     void main() {
+      vec2 east = dFdx(at), north = dFdy(at); float per = sqrt(abs(east.x * north.y - east.y * north.x)), near = within(at);
       if (part == 1) { ink = vec4(vec3(.66, .675, .665) * (.86 + .14 * abs(dot(abs(at.x) > abs(at.y) ? vec2(1., 0.) : vec2(0., 1.), right))), 1.); return; }
-      vec4 l = texture(lean, sheet(at)), f = texture(form, sheet(at));
+      vec4 l = mix(texture(lean, sheet(at)), texture(lean2, sheet2(at)), near), f = mix(texture(form, sheet(at)), texture(form2, sheet2(at)), near);
       bool dressed = photo > .5 && gl_FragCoord.x < split;
       float t = f.g / (abs(f.g) + half0), much = abs(t) * heat; vec3 pole = t > 0. ? vec3(.92, .41, .255) : vec3(.27, .44, .86), c;
-      if (dressed) c = mix(texture(drape, sheet(at)).rgb, pole, much * .7) * (shade > .5 ? mix(1., lit(l) / .86, .85) : 1.);
+      if (dressed) c = mix(picture(per), pole, much * .7) * (shade > .5 ? mix(1., lit(l) / .86, .85) : 1.);
       else {
         c = mix(vec3(.84), pole, much) * lit(l);
-        vec2 even = textureLod(form, sheet(at), log2(4. / cell)).rg; float v = (even.r + even.g + from) / every, w = fwidth(v), fifth = step(mod(floor(v + .5), 5.), .5);      // contours of the real height, every fifth heavier
+        vec2 even = mix(textureLod(form, sheet(at), log2(4. / cell)).rg, textureLod(form2, sheet2(at), log2(4. / cell2)).rg, near); float v = (even.r + even.g + from) / every, w = fwidth(v), fifth = step(mod(floor(v + .5), 5.), .5);      // contours of the real height, every fifth heavier
         if (every > 0.) c = mix(c, vec3(.12, .15, .17), (1. - smoothstep(0., 1., abs(fract(v - .5) - .5) / w - .3 - .3 * fifth)) * .3 * (1. - smoothstep(.25, .5, w)));
       }
       c = mix(c, vec3(.55), .8 * f.b);                        // nothing was measured here
@@ -75,29 +98,28 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
     }`);
   // lines on the ground: every piece a strip of even width on the screen, a little nearer to the eye than the ground it lies on
   const ways = program(`${shared}
-    in vec3 a, b; uniform vec2 screen; uniform float wide, laid, near;
+    in vec3 a, b; uniform vec2 screen; uniform float wide, laid, front;
     void main() {
       vec4 A = see * vec4(a.xy, laid > .5 ? high(a.xy) : a.z, 1.), B = see * vec4(b.xy, laid > .5 ? high(b.xy) : b.z, 1.);
-      if (A.w < near || B.w < near) { gl_Position = vec4(2., 2., 2., 1.); return; }
+      if (A.w < front || B.w < front) { gl_Position = vec4(2., 2., 2., 1.); return; }
       vec2 d = (B.xy / B.w - A.xy / A.w) * screen; d = length(d) > 1e-4 ? normalize(d) : vec2(1., 0.);
       bool end = (gl_VertexID & 1) == 1; float side = (gl_VertexID & 2) == 2 ? 1. : -1.; vec4 P = end ? B : A;
       P.xy += (vec2(-d.y, d.x) * side + d * (end ? .5 : -.5)) * wide / screen * P.w; P.z -= .0016 * P.w; gl_Position = P;
     }`, `uniform vec4 colour; out vec4 ink; void main() { ink = colour; }`);
   gl.enable(gl.DEPTH_TEST);
-  const [ground, lean, form, sky, drape] = [0, 1, 2, 3, 4].map(() => gl.createTexture()), finer = gl.getExtension('EXT_texture_filter_anisotropic');
-  gl.useProgram(land.p); ['ground', 'lean', 'form', 'sky', 'drape'].forEach((k, i) => gl.uniform1i(land.at[k], i)); gl.useProgram(ways.p); gl.uniform1i(ways.at.ground, 0);
+  const SKINS = ['ground', 'lean', 'form', 'sky', 'drape', 'ground2', 'lean2', 'form2', 'sky2', 'squares'], skins = SKINS.map(() => gl.createTexture()), finer = gl.getExtension('EXT_texture_filter_anisotropic'), SECOND = 5, SQUARES = 9;
+  gl.useProgram(land.p); SKINS.forEach((k, i) => gl.uniform1i(land.at[k], i)); gl.useProgram(ways.p); gl.uniform1i(ways.at.ground, 0); gl.uniform1i(ways.at.ground2, SECOND);
   const nothing = gl.createVertexArray(), strings = gl.createVertexArray(), pieces = gl.createBuffer();
   gl.bindVertexArray(strings); gl.bindBuffer(gl.ARRAY_BUFFER, pieces); ['a', 'b'].forEach((k, i) => { const at = gl.getAttribLocation(ways.p, k); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 3, gl.FLOAT, false, 24, 12 * i); gl.vertexAttribDivisor(at, 1); });
-  function bind(i, texture, min, mag) {
-    gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, texture); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  function bind(i, min, mag) {
+    gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, skins[i]); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     [[gl.TEXTURE_MIN_FILTER, min], [gl.TEXTURE_MAG_FILTER, mag], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
     if (finer && min !== gl.NEAREST) gl.texParameterf(gl.TEXTURE_2D, finer.TEXTURE_MAX_ANISOTROPY_EXT, 8);
   }
-  // up to four numbers per cell, with ever coarser copies, so that furrows fade into their mean instead of flickering when seen small
-  function layers(i, texture, n, parts) {
-    bind(i, texture, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR);
-    let a = new Float32Array(n * n * 4), level = 0; parts.forEach((v, c) => { for (let k = 0; k < n * n; k++) a[k * 4 + c] = v[k]; });
-    for (;; level++) {
+  // four numbers per cell, with ever coarser copies, so that furrows fade into their mean instead of flickering when seen small
+  function layers(i, n, a) {
+    bind(i, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR);
+    for (let level = 0;; level++) {
       gl.texImage2D(gl.TEXTURE_2D, level, gl.RGBA16F, n, n, 0, gl.RGBA, gl.FLOAT, a); if (n === 1) break;
       const m = n >> 1, b = new Float32Array(m * m * 4); for (let y = 0; y < m; y++) for (let x = 0; x < m; x++) for (let c = 0; c < 4; c++) { const k = (y * 2 * n + x * 2) * 4 + c; b[(y * m + x) * 4 + c] = (a[k] + a[k + 4] + a[k + n * 4] + a[k + n * 4 + 4]) / 4; }
       a = b; n = m;
@@ -105,64 +127,142 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
   }
 
   // ── the ground ──
-  let g = null, rise = null, half = 0, base = 0, span = [0, 0], top = 0, bottom = 0, lines = 1, tallest = 0;        // tallest: the most that anything stands out of the landform; rise: what stands out of the landform, as it is shown; base: the height, above g.low, that the picture stands on
+  let g = null, rise = null, half = 0, base = 0, span = [0, 0], top = 0, bottom = 0, foot = 0, lines = 1, tallest = 0;        // tallest: the most that anything stands out of the landform; rise: what stands out of the landform, as it is shown; base: the height, above g.low, that the picture stands on
   let times = 1, boost = 1, heat = true, heatOn = {lidar: true, satellite: false}, scale = .25, contours = true, view = 'lidar', share = 1;      // scale: m, the local relief drawn in half colour; share: how much of the picture the satellite takes, beside the relief
-  function slopes(a, n, cell) {
-    const e = new Float32Array(n * n), s = new Float32Array(n * n);
-    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const k = i * n + j, l = j ? k - 1 : k, r = j < n - 1 ? k + 1 : k, u = i ? k - n : k, d = i < n - 1 ? k + n : k; e[k] = (a[r] - a[l]) / (r - l) / cell; s[k] = (a[u] - a[d]) / ((d - u) / n) / cell; }
-    return [e, s];
+  const above = (z, land) => { const out = new Float32Array(z.length); for (let k = 0; k < z.length; k++) out[k] = z[k] - land[k]; return out; };
+  function dress(first, {size: n, cell, land, gap}, rise) {    // everything that is read from the heights as they are shown
+    const N = n * n, both = new Float32Array(2 * N), form = new Float32Array(4 * N), lean = new Float32Array(4 * N);      // lean: the slopes of the landform and of what stands out of it, towards the east and the north
+    for (let k = 0; k < N; k++) { form[4 * k] = both[2 * k] = land[k] - base; form[4 * k + 1] = both[2 * k + 1] = rise[k]; form[4 * k + 2] = gap[k]; }
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      const k = i * n + j, l = j ? k - 1 : k, r = j < n - 1 ? k + 1 : k, u = i ? k - n : k, d = i < n - 1 ? k + n : k;
+      for (let c = 0; c < 2; c++) { lean[4 * k + 2 * c] = (both[2 * r + c] - both[2 * l + c]) / (r - l) / cell; lean[4 * k + 2 * c + 1] = (both[2 * u + c] - both[2 * d + c]) / ((d - u) / n) / cell; }
+    }
+    bind(first, gl.NEAREST, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, n, n, 0, gl.RG, gl.FLOAT, both); layers(first + 1, n, lean); layers(first + 2, n, form);
   }
-  function dressGround() {                                    // everything that is read from the heights as they are shown
-    const n = g.size, flat = g.land.map(v => v - base), both = new Float32Array(2 * n * n); for (let k = 0; k < n * n; k++) { both[2 * k] = flat[k]; both[2 * k + 1] = rise[k]; }
-    bind(0, ground, gl.NEAREST, gl.NEAREST); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG32F, n, n, 0, gl.RG, gl.FLOAT, both);
-    layers(1, lean, n, [...slopes(flat, n, g.cell), ...slopes(rise, n, g.cell)]); layers(2, form, n, [flat, rise, g.gap]); tallest = rise.reduce((a, v) => v > a ? v : a, 0);
-  }
+  function sheen(i, sky) { const m = Math.round(Math.sqrt(sky.length)); bind(i, gl.LINEAR, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, m, m, 0, gl.RED, gl.FLOAT, sky); }
   // The micro-relief: faint forms are raised by all of `boost`, those of metres by less (2.5 m by half of it), so that a bank shows on a mountain side before its ravines turn to spikes.
   const raised = v => v * (1 + (boost - 1) / (1 + Math.abs(v) / 2.5));
-  const part = (a, q) => { const s = Float32Array.from({length: 4096}, (_, i) => a[Math.floor((i + .5) * a.length / 4096)]).sort(); return s[clamp(Math.round(q * 4095), 0, 4095)]; };
-  function bounds() {                                         // how high and how low the picture goes
-    top = -Infinity; bottom = Infinity; const {land} = g;
-    for (let k = 0; k < land.length; k++) { const v = (land[k] - base + raised(rise[k])) * times; if (v > top) top = v; if (v < bottom) bottom = v; }
+  const quantile = (a, q) => { const s = Float32Array.from({length: 4096}, (_, i) => a[Math.floor((i + .5) * a.length / 4096)]).sort(); return s[clamp(Math.round(q * 4095), 0, 4095)]; };
+  const spans = new WeakMap();                                // by what stands out of it: how high and how low a ground goes, without the exaggeration, and the most that stands out of it
+  function spanOf({land}, rise) {
+    let s = spans.get(rise); if (s && s.boost === boost) return s; s = {boost, high: -Infinity, low: Infinity, most: 0};
+    for (let k = 0; k < land.length; k++) { const r = rise[k], v = land[k] - base + raised(r); if (v > s.high) s.high = v; if (v < s.low) s.low = v; if (r > s.most) s.most = r; }
+    spans.set(rise, s); return s;
+  }
+  function bounds() {                                         // how high and how low the picture goes, and the foot of the block, which a finer part of it does not move
+    const all = near ? [spanOf(g, rise), spanOf(near, near.rise)] : [spanOf(g, rise)]; top = times * Math.max(...all.map(s => s.high)); bottom = times * Math.min(...all.map(s => s.low)); tallest = Math.max(...all.map(s => s.most)); foot = times * all[0].low - .05 * half;
   }
   function load(next, keep) {
-    g = next; half = g.size * g.cell / 2; rise = g.z.map((v, k) => v - g.land[k]); base = part(g.z, .5); span = [part(g.z, .01), part(g.z, .99)];
+    g = next; near = null; half = g.size * g.cell / 2; rise = above(g.z, g.land); base = quantile(g.z, .5); span = [quantile(g.z, .01), quantile(g.z, .99)]; if (!keep) pieced.clear();
     lines = [.2, .5, 1, 2, 5, 10].find(d => (span[1] - span[0]) / d <= 16) || 20;
-    dressGround(); const m = Math.round(Math.sqrt(g.sky.length)); bind(3, sky, gl.LINEAR, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R16F, m, m, 0, gl.RED, gl.FLOAT, g.sky);
-    if (!keep) { const usual = part(rise.map(Math.abs), .9); scale = [.1, .25, .5, 1].find(s => s >= .55 * usual) || 2; if (half > 1000) scale = Math.min(scale, .5); times = clamp(Math.round(.16 * half / Math.max(span[1] - span[0], .1)), 1, 8); zoom = 1; aim = [0, 0]; }
+    dress(0, g, rise); sheen(3, g.sky);
+    if (!keep) { const usual = quantile(rise.map(Math.abs), .9); scale = [.1, .25, .5, 1].find(s => s >= .55 * usual) || 2; if (half > 1000) scale = Math.min(scale, .5); times = clamp(Math.round(.16 * half / Math.max(span[1] - span[0], .1)), 1, 8); zoom = 1; aim = [0, 0]; }
     bounds(); string();
   }
   const steepest = () => g ? clamp(Math.round(1.2 * half / Math.max(span[1] - span[0], .1)), 3, 20) : 20;
-  const shown = (x, y) => { const e = g.e + x, n = g.n + y; return (shapes.height(g, e, n, g.land) - base + raised(shapes.height(g, e, n, rise))) * times; };
   const inBlock = (x, y) => Math.abs(x) <= half && Math.abs(y) <= half;
 
-  // ── the satellite picture, laid along the grid of the ground ──
-  const sheet = document.createElement('canvas'), brush = sheet.getContext('2d'); let laid = null, blank = true;
-  function lay({address, deepest, side}) {
-    const S = Math.min(half > 200 ? 4096 : 2048, gl.getParameter(gl.MAX_TEXTURE_SIZE)), [X, Y, Xe, Ye, Xn, Yn] = g.map, turn = Xe * Yn - Xn * Ye, mine = {address, e: g.e, n: g.n, half, there: false}; laid = mine;
-    const finest = 2 * half * Math.hypot(Xe, Ye) / S, z = Math.min(deepest, Math[half > 1000 ? 'floor' : 'ceil'](Math.log2(2 * WORLD / side / finest))), m = 2 * WORLD / side / 2 ** z, s = S / 2 / half, wide = half * 1.03 * (Math.abs(Xe) + Math.abs(Xn)), first = v => Math.floor(v / m / side);
-    sheet.width = sheet.height = S; brush.fillStyle = '#d9dbd9'; brush.fillRect(0, 0, S, S); if (blank) put();
-    let left = 0, came = 0;
-    for (let x = first(X - wide + WORLD); x <= first(X + wide + WORLD); x++) for (let y = first(WORLD - Y - wide); y <= first(WORLD - Y + wide); y++) {
-      const picture = new Image(), u = x * side * m - WORLD - X, v = WORLD - y * side * m - Y; left++;
-      const done = ok => {
-        if (mine !== laid) return;
-        if (ok) { came++; brush.setTransform(s * m * Yn / turn, s * m * Ye / turn, s * m * Xn / turn, s * m * Xe / turn, S / 2 + s * (u * Yn - v * Xn) / turn, S / 2 - s * (v * Xe - u * Ye) / turn); brush.drawImage(picture, 0, 0, side + .6, side + .6); brush.setTransform(1, 0, 0, 1, 0, 0); }
-        if (--left) return;
-        mine.there = true; if (came) put(); blank = !came; seen.laid(came > 0);
-      };
-      picture.crossOrigin = 'anonymous'; picture.onload = () => done(true); picture.onerror = () => done(false); picture.src = address(z, x, y);
-    }
+  // ── a part of it in finer cells ──  `near`: as the ground, with its `rise`, and {edges, melt}: see `close` and `melt` above
+  let near = null; const AWAY = [1e7, 1e7, 1.1e7, 1.1e7], LEVEL = [1, 1, 1, 1];
+  const inside = (x, y) => { if (!near) return 0; const [w, s, e, n] = near.edges, m = near.melt, t = clamp((Math.min((x - w) / m[0], (y - s) / m[1], (e - x) / m[2], (n - y) / m[3]) - .1) / .9, 0, 1); return t * t * (3 - 2 * t); };
+  const highOf = (q, r, x, y) => (shapes.height(q, g.e + x, g.n + y, q.land) - base + raised(shapes.height(q, g.e + x, g.n + y, r))) * times;
+  function shown(x, y) { const t = inside(x, y); return t >= 1 ? highOf(near, near.rise, x, y) : t > 0 ? highOf(g, rise, x, y) * (1 - t) + highOf(near, near.rise, x, y) * t : highOf(g, rise, x, y); }
+  function parts(u) { gl.uniform4fv(u.close, near ? near.edges : AWAY); gl.uniform4fv(u.melt, near ? near.melt : LEVEL); if (near) { gl.uniform1i(u.n2, near.size); gl.uniform1f(u.cell2, near.cell); } else gl.uniform1f(u.cell2, g.cell); }
+  function approach(q) {                                      // along the edge of the block itself there is nothing to melt into
+    near = null; if (q) { const h = q.size * q.cell / 2, edges = [q.e - g.e - h, q.n - g.n - h, q.e - g.e + h, q.n - g.n + h]; near = Object.assign(q, {edges, melt: edges.map(v => Math.abs(v) >= half - .01 ? 1e-3 : .24 * h)}); dress(SECOND, near, near.rise); sheen(SECOND + 3, near.sky); }
+    bounds(); string(); asked = performance.now(); again();       // the time this took says nothing of how fast the device draws
   }
-  function put() { bind(4, drape, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet); gl.generateMipmap(gl.TEXTURE_2D); draw(); }
+  // The ground that a shape is measured on: the finest that was read where it lies. Its own piece of it is kept, so that its values stay when the view moves on.
+  const pieced = new Map();
+  function beneath({id, at}) {
+    const es = at.map(p => p[0]), ns = at.map(p => p[1]), box = [Math.min(...es), Math.min(...ns), Math.max(...es), Math.max(...ns)], holds = q => { const h = q.size * q.cell / 2; return box[0] >= q.e - h && box[1] >= q.n - h && box[2] <= q.e + h && box[3] <= q.n + h; }, had = pieced.get(id), kept = had && had.cell < g.cell && holds(had) ? had : null;
+    if (!near || !holds(near) || kept && kept.cell <= near.cell) return kept || g;
+    if (!id) return near;
+    const {size, cell} = near, W = near.e - size * cell / 2, T = near.n + size * cell / 2, m = Math.min(size, Math.ceil(Math.max(box[2] - box[0], box[3] - box[1]) / cell) + 8), j = clamp(Math.round(((box[0] + box[2]) / 2 - W) / cell - m / 2), 0, size - m), i = clamp(Math.round((T - (box[1] + box[3]) / 2) / cell - m / 2), 0, size - m), cut = a => { const o = new a.constructor(m * m); for (let r = 0; r < m; r++) o.set(a.subarray((i + r) * size + j, (i + r) * size + j + m), r * m); return o; };
+    const own = {e: W + (j + m / 2) * cell, n: T - (i + m / 2) * cell, size: m, cell, low: near.low, source: near.source, z: cut(near.z), land: cut(near.land), gap: cut(near.gap)}; pieced.set(id, own); return own;
+  }
+
+  // ── the satellite picture, laid along the grid of the ground ──
+  // One square of the web map. It is asked for again when it was lost on the way, or when nothing was heard of it; `first` is called when its first try has ended. A few are on their way at a time.
+  const MOST = 16, line = []; let out = 0;
+  const next = () => { while (out < MOST && line.length) { const job = line.shift(); if (job.still()) { out++; ask(job); } } };
+  function ask(job) {
+    const p = new Image(); let over = false; if (job.of) job.of.asked = true;
+    const end = ok => {
+      if (over) return; over = true; clearTimeout(late); out--; const tries = job.tries = (job.tries || 0) + 1;
+      if (job.still()) { if (ok) job.done(p); else if (tries < 5) setTimeout(() => { line.push(job); next(); }, 250 * 3 ** tries); else job.done(null); if (tries === 1 && job.first) job.first(); }
+      next();
+    }, late = setTimeout(() => { end(false); p.src = ''; }, 8e3 * (1 + (job.tries || 0)));
+    p.crossOrigin = 'anonymous'; p.onload = () => end(true); p.onerror = () => end(false); p.src = job.address;
+  }
+  const sheet = document.createElement('canvas'), brush = sheet.getContext('2d'); let laid = null, dressed = null;       // laid: the picture that was asked for; dressed: the one that is seen
+  function lay({address, deepest, side}) {
+    const S = Math.min(half > 200 ? 4096 : 2048, gl.getParameter(gl.MAX_TEXTURE_SIZE)), [X, Y, Xe, Ye, Xn, Yn] = g.map, turn = Xe * Yn - Xn * Ye;
+    const finest = 2 * half * Math.hypot(Xe, Ye) / S, z = Math.min(deepest, Math[half > 1000 ? 'floor' : 'ceil'](Math.log2(2 * WORLD / side / finest))), m = 2 * WORLD / side / 2 ** z, s = S / 2 / half, wide = half * 1.03 * (Math.abs(Xe) + Math.abs(Xn)), from = v => Math.floor(v / m / side), mine = {address, e: g.e, n: g.n, half, z, there: false}; laid = mine;
+    sheet.width = sheet.height = S; brush.fillStyle = '#d9dbd9'; brush.fillRect(0, 0, S, S); if (!dressed) put();
+    // it grows from the middle as it comes; in the place of another day it comes whole, unless that takes long
+    const all = [], still = () => mine === laid; let left = 0, heard = 0, came = 0, due = 0, pause = 200, growing = !dressed;
+    const show = () => { clearTimeout(due); due = 0; const t = performance.now(); dressed = mine; put(); pause = clamp(10 * (performance.now() - t), 250, 1500); if (!left) sheet.width = sheet.height = 1; }, soon = () => { if (!due) due = setTimeout(() => still() && show(), pause); };
+    if (!growing) setTimeout(() => { growing = true; if (still() && came && !mine.there) show(); }, 4e3);
+    for (let x = from(X - wide + WORLD); x <= from(X + wide + WORLD); x++) for (let y = from(WORLD - Y - wide); y <= from(WORLD - Y + wide); y++) all.push([x * side * m - WORLD - X, WORLD - y * side * m - Y, address(z, x, y)]);
+    left = all.length; const mid = side * m / 2, far = ([u, v]) => Math.hypot(u + mid, v - mid); all.sort((a, b) => far(a) - far(b));
+    for (const [u, v, address] of all) line.push({address, still,
+      done(picture) {
+        left--; if (picture) { came++; brush.setTransform(s * m * Yn / turn, s * m * Ye / turn, s * m * Xn / turn, s * m * Xe / turn, S / 2 + s * (u * Yn - v * Xn) / turn, S / 2 - s * (v * Xe - u * Ye) / turn); brush.drawImage(picture, 0, 0, side + .6, side + .6); brush.setTransform(1, 0, 0, 1, 0, 0); }
+        if (!left && !came) laid = null; else if (mine.there || growing) soon(); if (picture && came === 1 && mine.there) seen.laid(true);
+      },
+      first() { if (++heard < all.length) return; mine.there = true; if (came) show(); seen.laid(came > 0); }
+    });
+    next();
+  }
+  function put() { bind(4, gl.LINEAR_MIPMAP_LINEAR, gl.LINEAR); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet); gl.generateMipmap(gl.TEXTURE_2D); again(); }
   function wear(name) {
     view = name; heat = heatOn[view]; if (!g) return;
-    if (view === 'satellite') { const t = tiles.satellite; if (!laid || laid.address !== t.address || laid.e !== g.e || laid.n !== g.n || laid.half !== half) { if (!laid || laid.e !== g.e || laid.n !== g.n || laid.half !== half) blank = true; lay(t); } }
+    if (view === 'satellite') { const t = tiles.satellite, here = laid && laid.e === g.e && laid.n === g.n && laid.half === half; if (!here) dressed = null; if (!here || laid.address !== t.address) lay(t); }
     draw();
+  }
+
+  // ── from near, its finer squares ──  Only those in sight, at the level that the screen can show there. Every level has a layer of one texture, with room for SPAN x SPAN squares around
+  // what is looked at; a square keeps its place in it, so that only what comes into sight is asked for when the view moves.
+  const DOTS = 256, SPAN = Math.max(screen.width, screen.height) < 1000 ? 8 : navigator.maxTouchPoints > 1 ? 10 : 12, broom = gl.createFramebuffer(); let deep = null, room = true;      // room: whether the graphics card has any for them
+  const slot = (x, y) => y % SPAN * SPAN + x % SPAN;
+  function place_(k, at, picture) {                            // without a picture: the place is left empty
+    const x = at % SPAN * DOTS, y = Math.floor(at / SPAN) * DOTS; if (picture) { gl.activeTexture(gl.TEXTURE0 + SQUARES); gl.bindTexture(gl.TEXTURE_2D_ARRAY, skins[SQUARES]); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, x, y, k, DOTS, DOTS, 1, gl.RGBA, gl.UNSIGNED_BYTE, picture); return; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, broom); gl.framebufferTextureLayer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, skins[SQUARES], 0, k); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, y, DOTS, DOTS); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.SCISSOR_TEST); gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  }
+  function forget() { if (!deep) return; deep = null; gl.deleteTexture(skins[SQUARES]); skins[SQUARES] = gl.createTexture(); }
+  function deepen(v) {
+    const own = dressed, t = tiles.satellite; if (!room || view !== 'satellite' || small || !own || own !== laid || !own.there || t.side !== DOTS) return;
+    if (deep && deep.own !== own) forget(); const many = Math.min(4, t.deepest - own.z); if (many < 1) return;
+    // the block on the web map, true around what is looked at; X, Y: its middle, from the corner of that map
+    const at = aim.map(v => Math.round(v / 500) * 500), old = deep && deep.map; let map = old;
+    if (!old || old.at.some((v, k) => v !== at[k])) { const e = g.e + at[0], n = g.n + at[1], [x, y] = web(e, n), [p, q, r, s] = [web(e + 500, n), web(e - 500, n), web(e, n + 500), web(e, n - 500)], [Xe, Ye, Xn, Yn] = [p[0] - q[0], p[1] - q[1], r[0] - s[0], r[1] - s[1]].map(v => v / 1e3); map = {at, Xe, Ye, Xn, Yn, X: WORLD + x - Xe * at[0] - Xn * at[1], Y: WORLD - y + Ye * at[0] + Yn * at[1], turn: Xe * Yn - Xn * Ye, scale: Math.hypot(Xe, Ye)}; }
+    const {X, Y, Xe, Ye, Xn, Yn, turn, scale} = map, one = k => 2 * WORLD / 2 ** (own.z + 1 + k), want = Array.from({length: many}, () => []), wide = half * (Math.abs(Xe) + Math.abs(Xn));
+    const visit = (k, x, y) => {
+      const d = one(k), u = (x + .5) * d - X, w = Y - (y + .5) * d, e = (u * Yn - w * Xn) / turn, n = (w * Xe - u * Ye) / turn, r = .71 * d / scale; if (Math.abs(e) > half + r || Math.abs(n) > half + r || !sees(v, e, n, (top + bottom) / 2, r + (top - bottom) / 2)) return;
+      if (2 * d / DOTS / scale * v.f * v.h / 2 <= Math.max(v.front, -on3(v.Z, e, n, shown(clamp(e, -half, half), clamp(n, -half, half))) - r)) return;      // the level before it is fine enough there
+      want[k].push([x, y, Math.hypot(e - aim[0], n - aim[1])]); if (k + 1 < many) for (let i = 0; i < 4; i++) visit(k + 1, 2 * x + (i & 1), 2 * y + (i >> 1));
+    };
+    for (let x = Math.floor((X - wide) / one(0)); x <= (X + wide) / one(0); x++) for (let y = Math.floor((Y - wide) / one(0)); y <= (Y + wide) / one(0); y++) visit(0, x, y);
+    if (!deep) {
+      if (!want[0].length) return;
+      gl.activeTexture(gl.TEXTURE0 + SQUARES); gl.bindTexture(gl.TEXTURE_2D_ARRAY, skins[SQUARES]); gl.getError(); gl.texStorage3D(gl.TEXTURE_2D_ARRAY, 1, gl.RGBA8, SPAN * DOTS, SPAN * DOTS, many); if (gl.getError()) { room = false; return; }
+      deep = {own, many, map, layers: want.map(() => ({x: 0, y: 0, held: new Map()}))};
+      [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.REPEAT], [gl.TEXTURE_WRAP_T, gl.REPEAT]].forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D_ARRAY, k, v));
+    }
+    const d = deep; d.map = map;
+    for (let i = line.length - 1; i >= 0; i--) if (line[i].of) { line[i].of.asked = false; line.splice(i, 1); }          // what was not asked for yet is chosen anew
+    d.layers.forEach((l, k) => {
+      const list = want[k].sort((a, b) => a[2] - b[2]), fit = (i, had, mid) => { const a = Math.min(...list.map(q => q[i])), b = Math.max(...list.map(q => q[i])); return b - a >= SPAN ? Math.floor(mid / one(k)) - SPAN / 2 : a >= had && b < had + SPAN ? had : Math.round((a + b + 1 - SPAN) / 2); };
+      if (list.length) { l.x = fit(0, l.x, X + Xe * aim[0] + Xn * aim[1]); l.y = fit(1, l.y, Y - Ye * aim[0] - Yn * aim[1]); } const holds = (x, y) => x >= l.x && x < l.x + SPAN && y >= l.y && y < l.y + SPAN;
+      for (const [at, q] of l.held) if (!q.asked || !holds(q.x, q.y)) { l.held.delete(at); if (q.there) place_(k, at); }
+      for (const [x, y] of list) { const at = slot(x, y); if (!holds(x, y) || l.held.has(at)) continue; const q = {x, y, asked: false, there: false}; l.held.set(at, q); line.push({address: own.address(own.z + 1 + k, x, y), of: q, still: () => deep === d && l.held.get(at) === q, done: picture => { if (picture) { q.there = true; place_(k, at, picture); again(); } }}); }
+    });
+    next();
   }
 
   // ── the camera ──
   let turn = 0, tilt = 90, zoom = 1, aim = [0, 0], frame = null, flat = false;
-  const foot = () => bottom - .05 * half;
   const ROOM = {top: 66, foot: 40}, CORNER = {top: 26, foot: 44};       // px kept free for what floats over the scene
   let small = false;                                          // beside the maps, where it is only turned and brought closer
   function look(w, h, room = small ? CORNER : ROOM) {
@@ -177,7 +277,7 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
     return {w, h, f, ct, st, X, Y, Z, away, middle, front, right: [ct, -st], per: away / f / h * 2, eye: [0, 1, 2].map(k => (k < 2 ? aim[k] : az) + Z[k] * away),
       see: [0, 1, 2, 3].flatMap(j => [f * h / w * X[j], f * Y[j] + middle * Z[j], (back + front) / (front - back) * Z[j] + (j === 3 ? 2 * back * front / (front - back) : 0), -Z[j]])};
   }
-  const corners = () => [...[[-1, 1], [1, 1], [-1, -1], [1, -1]].flatMap(([a, b]) => [[a * half, b * half, shown(a * half * .999, b * half * .999)], [a * half, b * half, foot()]]), [0, 0, shown(0, 0)], [0, half * 1.1, shown(0, half * .999)], ...[[0, -1.1], [1.1, 0], [0, 1.1], [-1.1, 0]].map(([a, b]) => [a * half, b * half, foot()])];
+  const corners = (shown = (x, y) => highOf(g, rise, x, y)) => [...[[-1, 1], [1, 1], [-1, -1], [1, -1]].flatMap(([a, b]) => [[a * half, b * half, shown(a * half * .999, b * half * .999)], [a * half, b * half, foot]]), [0, 0, shown(0, 0)], [0, half * 1.1, shown(0, half * .999)], ...[[0, -1.1], [1.1, 0], [0, 1.1], [-1.1, 0]].map(([a, b]) => [a * half, b * half, foot])];
   function spot(v, x, y, z) { const p = [0, 1, 3].map(k => v.see[k] * x + v.see[k + 4] * y + v.see[k + 8] * z + v.see[k + 12]); return p[2] > v.front * .5 ? [(p[0] / p[2] + 1) * v.w / 2, (1 - p[1] / p[2]) * v.h / 2] : null; }
   const on = (v, [e, n]) => inBlock(e - g.e, n - g.n) ? spot(v, e - g.e, n - g.n, shown(e - g.e, n - g.n)) : null;
   // the ground under a point of the picture: along the ray from the eye, first in steps of a cell, then ever closer
@@ -192,13 +292,32 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
     return null;
   }
 
+  // whether a ball around a point of the block is in the picture
+  const on3 = (R, x, y, z) => R[0] * x + R[1] * y + R[2] * z + R[3];
+  function sees(v, x, y, z, r) { const d = -on3(v.Z, x, y, z), a = v.f * v.h / v.w, up = v.f * on3(v.Y, x, y, z), {middle: m} = v; return d > -r && a * Math.abs(on3(v.X, x, y, z)) <= d + r * Math.hypot(a, 1) && up <= d * (1 + m) + r * Math.hypot(v.f, 1 + m) && -up <= d * (1 - m) + r * Math.hypot(v.f, 1 - m); }
+  // The pieces of a grid that are in sight, without what lies in `bare`: first column and row, last column and row. Every step in which the ground is drawn goes into PIECE.
+  const PIECE = 150;
+  function parcels(v, {size, cell}, west, north, bare) {
+    const last = size - 1, cuts = k => [...new Set([...Array.from({length: Math.ceil(last / PIECE)}, (_, i) => i * PIECE), last, ...bare ? [bare[k], bare[k + 2]] : []])].sort((a, b) => a - b), across = cuts(0), down = cuts(1), out = [];
+    for (let i = 1; i < down.length; i++) for (let j = 1; j < across.length; j++) {
+      const [l, t, r, b] = [across[j - 1], down[i - 1], across[j], down[i]]; if (bare && l >= bare[0] && t >= bare[1] && r <= bare[2] && b <= bare[3]) continue;
+      if (sees(v, west + (l + r) / 2 * cell, north - (t + b) / 2 * cell, (top + bottom) / 2, Math.hypot((r - l) * cell / 2, (b - t) * cell / 2, (top - bottom) / 2))) out.push([l, t, r, b]);
+    }
+    return out;
+  }
+  function meshes(v, skip) {                                  // of the block, and of what is there in finer cells; the block is not drawn under that, but for a rim
+    const last = g.size - 1, e = last / 2 * g.cell; let bare = null; if (!near) return [parcels(v, g, -e, e), []];
+    const [w, s, E, n] = near.edges, [a, b, c, d] = near.melt.map(v => .1 * v), from = v => Math.max(0, Math.ceil(v / g.cell / skip) * skip), to = v => v / g.cell >= last ? last : Math.floor(v / g.cell / skip) * skip;
+    bare = [from(w + a + e), from(e - n + d), to(E - c + e), to(e - s - b)]; return [parcels(v, g, -e, e, bare[2] > bare[0] && bare[3] > bare[1] ? bare : null), parcels(v, near, w + near.cell / 2, n - near.cell / 2)];
+  }
+
   // ── what is drawn on the ground ──
   let all = [], chosen = null, tool = null, draft = null, tip = null, mark = null, strung = [], counts = 0;       // all: {id, kind, name, at}; draft: the one being drawn; tip: where the pointer is on the ground; mark: a point shown by the profile
   const find = id => all.find(s => s.id === id), undone = [];
   const keep = () => { undone.push(JSON.stringify(all)); if (undone.length > 60) undone.shift(); };
   function string() {                                         // the pieces of every line, for the graphics card
     strung = []; if (!g) return; const data = [], loc = ([e, n]) => [e - g.e, n - g.n];
-    const add = (style, at, closed) => { const from = data.length / 6, p = shapes.along(at, Math.max(g.cell, half / 500), closed).map(loc); if (closed) p.push(p[0]); for (let i = 1; i < p.length; i++) if (inBlock(...p[i - 1]) && inBlock(...p[i])) data.push(...p[i - 1], 0, ...p[i], 0); const count = data.length / 6 - from; if (count) strung.push({...style, from, count, laid: true}); };
+    const add = (style, at, closed) => { const from = data.length / 6, q = near && at.every(p => inside(...loc(p))) ? near : g, p = shapes.along(at, Math.max(q.cell, q.size * q.cell / 1000), closed).map(loc); if (closed) p.push(p[0]); for (let i = 1; i < p.length; i++) if (inBlock(...p[i - 1]) && inBlock(...p[i])) data.push(...p[i - 1], 0, ...p[i], 0); const count = data.length / 6 - from; if (count) strung.push({...style, from, count, laid: true}); };
     const raw = (style, a, b) => { strung.push({...style, from: data.length / 6, count: 1, laid: false}); data.push(...a, ...b); };
     for (const s of all) { if (s.kind === 'point') continue; add({on: s.id === chosen, id: s.id}, s.at, s.kind === 'area'); }
     if (draft) { const at = tip && draft.at.length ? [...draft.at, tip] : draft.at; if (at.length > 1) add({on: true}, at, false); if (draft.kind === 'area' && at.length > 2) add({on: true, faint: true}, [at[at.length - 1], at[0]], false); }
@@ -215,12 +334,14 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
     gl.viewport(0, 0, width, height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT); gl.disable(gl.BLEND); gl.depthFunc(gl.LEQUAL); gl.depthMask(true);
     gl.useProgram(land.p); gl.bindVertexArray(nothing); const u = land.at, dot = width / v.w;
     gl.uniformMatrix4fv(u.see, false, v.see); gl.uniform1i(u.n, g.size); gl.uniform1i(u.skip, skip); gl.uniform1i(u.steps, steps); gl.uniform2fv(u.right, v.right); gl.uniform3fv(u.lamp, lampOver(v));
-    Object.entries({photo: +(view === 'satellite'), shade, split: view === 'satellite' ? share * width : 0, heat: +heat, half0: scale, cell: g.cell, times, boost, low: foot(), cut: +small, every: contours ? lines : 0, top: tallest * times, size: 2 * half, from: (g.low + base) % (5 * lines)}).forEach(([k, x]) => gl.uniform1f(u[k], x));
-    const m = Math.ceil((g.size - 1) / skip) + 1;
-    gl.uniform1i(u.part, 0); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * m, m - 1); gl.uniform1i(u.part, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * m, 4);
+    parts(u); const d = view === 'satellite' && deep && deep.own === dressed ? deep : null; gl.uniform1i(u.deep, d ? d.many : 0);
+    if (d) { const {X, Y, Xe, Ye, Xn, Yn, scale} = d.map, one = 2 * WORLD / 2 ** (d.own.z + 1); gl.uniform4f(u.web, Xe / one, Xn / one, -Ye / one, -Yn / one); gl.uniform1f(u.span, SPAN); gl.uniform1f(u.grain, one / DOTS / scale); gl.uniform4fv(u.corner, d.layers.flatMap((l, k) => [X / one * 2 ** k - l.x, Y / one * 2 ** k - l.y, l.x % SPAN, l.y % SPAN])); }
+    Object.entries({photo: +(view === 'satellite'), shade, split: view === 'satellite' ? share * width : 0, heat: +heat, half0: scale, cell: g.cell, times, boost, low: foot, cut: +small, every: contours ? lines : 0, top: tallest * times, size: 2 * half, from: (g.low + base) % (5 * lines)}).forEach(([k, x]) => gl.uniform1f(u[k], x));
+    meshes(v, skip).forEach((list, k) => { gl.uniform1i(u.part, 2 * k); for (const [l, t, r, b] of list) { gl.uniform4i(u.piece, l, t, r, b); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (Math.ceil((r - l) / skip) + 1), Math.ceil((b - t) / skip)); } });
+    gl.uniform1i(u.part, 1); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 2 * (Math.ceil((g.size - 1) / skip) + 1), 4);
     if (!counts) return;
     gl.useProgram(ways.p); gl.bindVertexArray(strings); gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-    const w = ways.at; gl.uniformMatrix4fv(w.see, false, v.see); gl.uniform1i(w.n, g.size); Object.entries({cell: g.cell, times, boost, near: v.front}).forEach(([k, x]) => gl.uniform1f(w[k], x)); gl.uniform2f(w.screen, width, height);
+    const w = ways.at; gl.uniformMatrix4fv(w.see, false, v.see); gl.uniform1i(w.n, g.size); Object.entries({cell: g.cell, times, boost, front: v.front}).forEach(([k, x]) => gl.uniform1f(w[k], x)); gl.uniform2f(w.screen, width, height); parts(w);
     gl.bindBuffer(gl.ARRAY_BUFFER, pieces); const at = ['a', 'b'].map(k => gl.getAttribLocation(ways.p, k));
     const stroke = (s, wide, [r, g, b], a) => { at.forEach((p, i) => gl.vertexAttribPointer(p, 3, gl.FLOAT, false, 24, 24 * s.from + 12 * i)); gl.uniform1f(w.laid, +s.laid); gl.uniform1f(w.wide, wide * dot); gl.uniform4f(w.colour, r, g, b, a); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, s.count); };
     for (const hidden of [true, false]) {                     // behind a rise a line shows through, faintly
@@ -258,7 +379,7 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
     if (now && now.kind === 'line' && now.at.length === 2) {
       const [a, b] = now.at, q = at => shown(at[0] - g.e, at[1] - g.n), [p, r] = [a, b].map(k => on(v, k));
       if (p && r) {
-        const up = q(a) < q(b), lo = up ? a : b, hi = up ? b : a, corner = spot(v, hi[0] - g.e, hi[1] - g.n, q(lo)), L = up ? p : r, H = up ? r : p, d = shapes.gone(a, b), h = shapes.height(g, ...b) - shapes.height(g, ...a);
+        const up = q(a) < q(b), lo = up ? a : b, hi = up ? b : a, corner = spot(v, hi[0] - g.e, hi[1] - g.n, q(lo)), L = up ? p : r, H = up ? r : p, d = shapes.gone(a, b), G = beneath(now), h = shapes.height(G, ...b) - shapes.height(G, ...a);
         if (corner) { const x = Math.hypot(corner[0] - L[0], corner[1] - L[1]), y = Math.hypot(corner[0] - H[0], corner[1] - H[1]); if (x > 24) label(c, metres(d), (corner[0] + L[0]) / 2, (corner[1] + L[1]) / 2 + 17); const s = corner[0] >= L[0] ? 1 : -1; label(c, (g.source === 'RO-LiDAR' ? '≈\u00a0' + signed(h, 1) : signed(h)) + '\u00a0m', H[0] + s * 42, y > 30 ? (corner[1] + H[1]) / 2 : H[1] - 20); }
       }
     }
@@ -290,21 +411,24 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
     pins.push(...points);
   }
   const middles = (v, s) => s.at.map((p, i) => { const q = s.at[(i + 1) % s.at.length], a = on(v, p), b = on(v, q); return a && b && Math.hypot(a[0] - b[0], a[1] - b[1]) > 46 ? on(v, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]) : null; });
-  function sides(v) { const h = half, all = [[0, -h], [h, 0], [0, h], [-h, 0]].map(([e, n]) => spot(v, e * 1.06, n * 1.06, foot())).filter(Boolean); return {north: spot(v, 0, h * 1.07, shown(0, h * .999)), side: all.length ? all.reduce((a, b) => b[1] > a[1] + .5 ? b : a) : null}; }
+  function sides(v) { const h = half, all = [[0, -h], [h, 0], [0, h], [-h, 0]].map(([e, n]) => spot(v, e * 1.06, n * 1.06, foot)).filter(Boolean); return {north: spot(v, 0, h * 1.07, shown(0, h * .999)), side: all.length ? all.reduce((a, b) => b[1] > a[1] + .5 ? b : a) : null}; }
 
   // ── frame by frame ──
   let waiting = 0, rest = 0, asked = 0, slow = 0, ease = 1;     // ease: 1 on a fast device, less where frames come late
-  function draw() { clearTimeout(rest); if (!waiting) { asked = performance.now(); waiting = requestAnimationFrame(() => paint(false)); } }
+  function draw() { clearTimeout(rest); rest = 0; if (!waiting) { asked = performance.now(); waiting = requestAnimationFrame(() => paint(false)); } }
+  let looked = 0, looking = 0;                                // when the satellite was last asked for more: now and then while the view moves, and when it stops
+  const settle = after => { rest = setTimeout(() => { rest = 0; requestAnimationFrame(() => { if (!waiting) paint(true); }); }, after); };
+  function again() { if (!waiting && !rest) settle(150); }      // what comes by itself is drawn as sharply as the picture that it joins
   function paint(resting) {
     waiting = 0; const w = canvas.clientWidth, h = canvas.clientHeight; if (!w || !h || !g) return;
     // moving, a slow device draws fewer points; standing still, every device draws all that its screen can show
     const most = Math.min(clamp(devicePixelRatio || 1, 2, 3), Math.sqrt(9e6 / w / h));
     if (!resting) { const late = performance.now() - asked; if (late > 45) { slow += late > 250 ? 3 : 1; if (slow > 2) { slow = 0; ease = Math.max(.25, ease * (late > 250 ? .4 : .75)); } } else slow = 0; }
-    const sharp = resting ? most : most * ease, v = frame = look(w, h);
-    render(v, Math.round(w * sharp), Math.round(h * sharp), resting ? 1 : ease < .5 ? g.size > 1100 ? 5 : 3 : ease === 1 && g.size <= 600 ? 1 : g.size > 1100 ? 3 : 2, resting || ease === 1 ? 40 : ease < .5 ? 0 : 16);
-    if (sharp < most || !resting && !(ease === 1 && g.size <= 600)) rest = setTimeout(() => requestAnimationFrame(() => { if (!waiting) paint(true); }), ease < .5 ? 400 : 160);
+    const sharp = resting ? most : most * ease, v = frame = look(w, h), size = Math.sqrt(meshes(v, 1).flat().reduce((t, [l, a, r, b]) => t + (r - l) * (b - a), 0));
+    render(v, Math.round(w * sharp), Math.round(h * sharp), resting ? 1 : ease < .5 ? size > 1100 ? 5 : 3 : ease === 1 && size <= 600 ? 1 : size > 1100 ? 3 : 2, resting || ease === 1 ? 40 : ease < .5 ? 0 : 16);
+    if (sharp < most || !resting && !(ease === 1 && size <= 600)) { clearTimeout(rest); settle(ease < .5 ? 400 : 160); }
     const k = Math.min(3, Math.max(1, devicePixelRatio || 1)); if (notes.width !== Math.round(w * k) || notes.height !== Math.round(h * k)) { notes.width = Math.round(w * k); notes.height = Math.round(h * k); }
-    pen.setTransform(k, 0, 0, k, 0, 0); pen.clearRect(0, 0, w, h); annotate(pen, v); seen.turned(v);
+    pen.setTransform(k, 0, 0, k, 0, 0); pen.clearRect(0, 0, w, h); annotate(pen, v); seen.turned(v); clearTimeout(looking); if (resting || performance.now() - looked > 400) { looked = performance.now(); deepen(v); } else looking = setTimeout(() => g && deepen(frame), 140);
   }
 
   // ── turning, coming closer ──
@@ -415,13 +539,13 @@ function siteView({TEXT, fill, num, el, still, tiles, seen}) {
     draw(); return page;
   }
   return {
-    canvas, notes, wear, load: (next, keep) => { load(next, keep); if (!keep) { laid = null; blank = true; } wear(view); }, draw, take, choose, remove, undo, add, finish, picture, steepest, fly,
-    get ground() { return g; }, get shapes() { return all; }, set shapes(list) { all = list; chosen = null; undone.length = 0; if (g) { string(); draw(); } seen.changed(); }, get chosen() { return find(chosen) || null; }, get tool() { return tool; }, get view() { return view; }, get draft() { return draft; },
+    canvas, notes, wear, load: (next, keep) => { load(next, keep); if (!keep) { laid = dressed = null; forget(); } wear(view); }, draw, take, choose, remove, undo, add, finish, picture, steepest, fly,
+    get ground() { return g; }, get near() { return near; }, set near(q) { approach(q); }, beneath, get shapes() { return all; }, set shapes(list) { all = list; chosen = null; undone.length = 0; if (g) { string(); draw(); } seen.changed(); }, get chosen() { return find(chosen) || null; }, get tool() { return tool; }, get view() { return view; }, get draft() { return draft; },
     get shade() { return shade; }, set shade(v) { shade = v; draw(); }, get azimuth() { return azimuth; }, set azimuth(v) { azimuth = v; draw(); }, get high() { return high; }, set high(v) { high = v; draw(); },
     get times() { return times; }, set times(v) { times = v; bounds(); string(); draw(); }, get boost() { return boost; }, set boost(v) { boost = v; bounds(); string(); draw(); },
     get heat() { return heat; }, set heat(v) { heat = heatOn[view] = v; draw(); }, get scale() { return scale; }, set scale(v) { scale = v; draw(); }, get contours() { return contours; }, set contours(v) { contours = v; draw(); }, get step() { return lines; },
     get share() { return share; }, set share(v) { share = clamp(v, 0, 1); draw(); }, get flat() { return flat; }, get turn() { return turn; }, get tilt() { return tilt; },
-    smooth(z) { rise = (z || g.z).map((v, k) => v - g.land[k]); dressGround(); bounds(); string(); draw(); },       // the ground is shown smoother; it is measured as before
+    smooth(z) { rise = above(z || g.z, g.land); dress(0, g, rise); bounds(); string(); draw(); },       // the ground is shown smoother; it is measured as before
     mark(p) { mark = p; draw(); }, rename(id, name) { const s = find(id); if (s && name.trim()) { keep(); s.name = name.trim(); draw(); seen.changed(); } },
     up: k => (g.land[k] - base + raised(rise[k])) * times, redraw() { string(); draw(); }, under, laid: () => !!laid && laid.there, shows: address => !!laid && laid.there && laid.address === address,
     get small() { return small; }, set small(v) { small = v; if (v) { tool = draft = tip = mark = chosen = null; share = 1; canvas.style.cursor = ''; string(); } draw(); }, where: p => frame && on(frame, p), frame: () => frame,

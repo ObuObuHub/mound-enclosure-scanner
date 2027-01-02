@@ -60,9 +60,9 @@ function siteBench({TEXT, fill, num, el, button, called, still, tiles, years, be
 
   let here = null, plane = stereo, side = 250, large = false, source = '', made = null, last = null, approximate = false, level = 0, smoothing = 0, busy = 0;
   const profile = turningProfile({TEXT, num, el}), chart = profileChart({TEXT, fill, num, el, seen: {at: p => stage.mark(p)}});
-  const stage = siteView({TEXT, fill, num, el, still, tiles, seen: {
-    laid: ok => { note(ok ? '' : TEXT.noMap, {alarm: true}); seen.laid(); }, turned: v => { if (large) bearings(); else profile.turn(v.right); }, gone: () => seen.gone(),
-    cursor: p => { if (!large) return seen.point(p); const g = stage.ground, h = p && g ? shapes.height(g, ...p) : NaN; spot.hidden = !p; if (p) spot.textContent = `${reading(p)}    ${approximate ? '≈ ' : ''}${num(h + g.low, approximate ? 0 : 2)} m`; },
+  const stage = siteView({TEXT, fill, num, el, still, tiles, web: (e, n) => plane.web(e, n), seen: {
+    laid: ok => { note(ok ? '' : TEXT.noMap, {alarm: true}); seen.laid(); }, turned: v => { if (large) { bearings(); nearer(v); } else profile.turn(v.right); }, gone: () => seen.gone(),
+    cursor: p => { if (!large) return seen.point(p); const g = p && stage.ground && stage.beneath({at: [p]}), h = g ? shapes.height(g, ...p) : NaN; spot.hidden = !p; if (p) spot.textContent = `${reading(p)}    ${approximate ? '≈ ' : ''}${num(h + g.low, approximate ? 0 : 2)} m`; },
     tool: name => { [...tools.querySelectorAll('[data-tool]')].forEach(b => b.setAttribute('aria-pressed', b.dataset.tool === name)); list(); }, drawing: () => {}, changed: moving => { if (!moving) { store(KEPT, JSON.stringify(carried(stage.shapes, plane, stereo))); seen.drawn(); } if (large) moving ? measure() : list(); },
     places: () => here && here.places ? here.places() : [], visit: p => seen.visit(p)
   }});
@@ -85,16 +85,36 @@ function siteBench({TEXT, fill, num, el, button, called, still, tiles, years, be
     if (at.open && (at.fine && wide <= 2000 || !shown)) try { await ask('ground', {e: at.e, n: at.n, side: wide, cell}, g => { if (!gone() && !g.left && !(g.none && shown)) { shown = true; hear(g); } }); } catch (e) { if (!shown || e.message === 'altered') throw e; console.error(e); }
     if (!shown && !gone()) hear({none: true});
   }
+  // Where a cell of a wide block takes more than two points of the screen, the part that is looked at is read again, in the finest cells that still cover the view.
+  const MORE = navigator.maxTouchPoints > 1 ? 960 : 1600; let sought = '', resting = 0, ready = null;        // MORE: the most cells along a side of that part
+  function nearer(v) {
+    const g = stage.ground, had = stage.near, own = here; if (!g || !own || source === 'GLO-30') return;
+    const whole = g.size * g.cell, view = 1.1 * Math.max(v.w, v.h), known = own.open && !own.rough && source !== 'RO-LiDAR' ? .5 : 2, m = Math.max(800, Math.min(MORE, Math.round(view / 160) * 160)), cell = [.5, 1, 2, 4, 8].find(c => c >= known && c < g.cell && Number.isInteger(g.cell / c) && c * m < whole && c * m >= view * v.per);
+    const ask = key => { if (key !== sought) { sought = key; clearTimeout(resting); if (key) resting = setTimeout(() => closely(own, g, key), 280); } };
+    const off = had ? Math.max(Math.abs(stage.pose.aim[0] - had.e + g.e), Math.abs(stage.pose.aim[1] - had.n + g.n)) : 0, span = had ? had.size * had.cell : 0;
+    if (!cell) { ask(''); if (had && (span < .8 * view * v.per || off > span / 2)) { stage.near = null; told(); said(); } return; }
+    const side = m * cell, even = Math.max(g.cell, 2), around = Math.ceil(40 / even) * even, far = (whole - side) / 2, aim = stage.pose.aim.map(a => Math.max(-far, Math.min(far, a))), drift = Math.max(.1 * side, .42 * side - .45 * view * v.per);
+    if (had && had.cell === cell && had.level === smoothing && Math.abs(aim[0] - had.e + g.e) <= drift && Math.abs(aim[1] - had.n + g.n) <= drift) return ask('');
+    ask([Math.round((aim[0] + far) / even) * even, Math.round((far - aim[1]) / even) * even, side, cell, around, smoothing].join());
+  }
+  async function closely(own, g, key, tries = 0) {
+    const [left, down, side, cell, around, level] = key.split(',').map(Number), about = {block: [g.e, g.n, g.side], left, down, side, cell, around, level, plane: plane.middle}, whole = g.size * g.cell, step = Math.max(2, cell), wanted = () => key === sought && stage.ground === g && large;
+    const scanned = () => own.heights ? own.heights(g.e - whole / 2 + left - around, g.n + whole / 2 - down + around, (side + 2 * around) / step, step) : null, show = q => { if (!wanted() || q.left) return; stage.near = {...q, level}; told(); said(); if (stage.chosen) measure(); };
+    try {
+      await Promise.allSettled([ready]); const given = own.open ? null : await scanned(); if (!wanted()) return;           // the worker holds the block once that is read
+      try { await ask('closer', {...about, given}, show); } catch (e) { const z = given ? null : await scanned(); if (!z || !wanted()) throw e; console.error(e); await ask('closer', {...about, given: z}, show); }       // without a connection, what the scan holds
+    } catch (e) { console.error(e); if (tries < 3) setTimeout(() => { if (wanted()) closely(own, g, key, tries + 1); }, 4e3 * 3 ** tries); }
+  }
   async function visit(at, wide, kept) {                      // `kept`: the same place, in a block of another size
     const own = here = at, before = at.id && last && last.id === at.id ? last.g : null; let first = true; settle(at.plane || stereo); if (!kept) { scene.classList.add('waiting'); stage.take(null); stage.choose(null); } if (large) { head(); list(); } note(TEXT.loading, {wait: true});
     try {
       const come = g => {
         if (own !== here) return; scene.classList.remove('waiting'); if (g.none) { note(TEXT.nothing, {alarm: true}); return; }
-        source = g.source; made = g.made; approximate = (made || [source]).some(k => k === 'RO-LiDAR' || k === 'GLO-30'); note(''); at.alt = at.side || wide > 2000 ? g.z.reduce((r, v) => [Math.min(r[0], v + g.low), Math.max(r[1], v + g.low)], [Infinity, -Infinity]) : g.low + g.z[(g.size >> 1) * g.size + (g.size >> 1)]; at.from = g.from; stage.load(g, !first); if (at.id) last = {id: at.id, g}; if (large && smoothing && g !== before) smooth(smoothing); if (!large) { profile.show(g); steepness(); }
+        sought = ''; source = g.source; made = g.made; approximate = (made || [source]).some(k => k === 'RO-LiDAR' || k === 'GLO-30'); note(''); at.alt = at.side || wide > 2000 ? g.z.reduce((r, v) => [Math.min(r[0], v + g.low), Math.max(r[1], v + g.low)], [Infinity, -Infinity]) : g.low + g.z[(g.size >> 1) * g.size + (g.size >> 1)]; at.from = g.from; stage.load(g, !first); if (at.id) last = {id: at.id, g}; if (large && smoothing && g !== before) smooth(smoothing); if (!large) { profile.show(g); steepness(); }
         if (first) { first = false; if (at.pose) { stage.times = at.pose.times; stage.fly(at.pose, 1); setTimeout(flatness, 0); at.pose = null; } else if (!kept) rise(); } if (large) { controls(); head(); list(); dress(); said(); }
       };
       if (before) come(before);               // all the ground of a scan is there at once when it is opened again; the worker reads it for what is asked of it afterwards
-      await read(at, wide, large ? cellOf(wide) : wide > 300 ? 1 : .5, g => { if (!before) come(g); else if (own === here && smoothing) smooth(smoothing); });
+      await (ready = read(at, wide, large ? cellOf(wide) : wide > 300 ? 1 : .5, g => { if (!before) come(g); else if (own === here && smoothing) smooth(smoothing); }));
     } catch (e) { console.error(e); if (own === here) { scene.classList.remove('waiting'); note(e.message === 'altered' ? TEXT.altered : TEXT.unloaded, {alarm: true, act: e.message === 'altered' ? null : [TEXT.again, () => visit(at, wide, kept)]}); } }
   }
   // a new place stands up from the map
@@ -135,12 +155,13 @@ function siteBench({TEXT, fill, num, el, button, called, still, tiles, years, be
     const turn = by => { const b = button(() => { stage.scale = SCALES[i + by]; scale(); }, {}, icon(by < 0 ? '<path d="M12 5v14M5 12h14"/>' : '<path d="M5 12h14"/>', 13)); b.disabled = !SCALES[i + by]; return b; };
     key.replaceChildren(turn(1), el('div', {}, c, el('span', {}, mark(-4 * s, -.8), mark(-s, -.5), mark(0, 0), mark(s, .5), mark(4 * s, .8))), turn(-1)); called(key, fill(TEXT.within, {d: stage.ground.wide}));
   }
-  const said = () => { credit.textContent = [(source === 'scan' || source === 'RO-LiDAR') && here && here.credit ? here.credit() : made ? fill(TEXT.terrain, {name: made.map(k => TEXT.broad[k]).join('; ')}) : TEXT.credit[source], stage.view === 'satellite' && tiles.satellite.credit].filter(Boolean).join(' · '); };
+  const said = () => { const fine = stage.near && stage.near.detailed && source !== 'scan' && !(made || []).includes('RO-LiDAR'); credit.textContent = [fine ? TEXT.credit['LAKI III'] : (source === 'scan' || source === 'RO-LiDAR') && here && here.credit ? here.credit() : made ? fill(TEXT.terrain, {name: made.map(k => TEXT.broad[k]).join('; ')}) : TEXT.credit[source], stage.view === 'satellite' && tiles.satellite.credit].filter(Boolean).join(' · '); };
 
   // ── the panel ──
-  const altitude = v => (approximate ? '≈ ' : '') + (v.length ? v.map(k => num(k, 0)).join('–') : num(v, approximate ? 0 : 1)) + ' m', model = () => [here.from ? TEXT.source[here.from] : TEXT.source[source] || here.model && here.model(), side > 2000 && stage.ground && source !== 'GLO-30' && fill(TEXT.means, {d: stage.ground.cell})].filter(Boolean).join(', ');
+  const altitude = v => (approximate ? '≈ ' : '') + (v.length ? v.map(k => num(k, 0)).join('–') : num(v, approximate ? 0 : 1)) + ' m', model = () => [here.from ? TEXT.source[here.from] : TEXT.source[source] || here.model && here.model(), side > 2000 && stage.ground && source !== 'GLO-30' && (stage.near || stage.ground).cell >= 2 && fill(TEXT.means, {d: (stage.near || stage.ground).cell})].filter(Boolean).join(', ');
+  const told = () => about.replaceChildren(...here.lines(here.alt === undefined ? '' : [altitude(here.alt), model()].filter(Boolean).join(', ')));
   function head() {
-    title.replaceChildren(...here.title()); about.replaceChildren(...here.lines(here.alt === undefined ? '' : [altitude(here.alt), model()].filter(Boolean).join(', ')));
+    title.replaceChildren(...here.title()); told();
     sizes.hidden = !!here.side; sizes.replaceChildren(...SIDES.filter(k => !here.most || k <= here.most).map(k => button(() => { side = k; seen.sized(side); visit(here, side, true); }, {role: 'radio', 'aria-checked': k === side}, k < 1000 ? fill(TEXT.metres, {d: k}) : fill(TEXT.kilometres, {d: num(k / 1000, k % 1000 ? 1 : 0)})))); called(sizes, TEXT.size);
   }
   const BOOSTS = [1, 1.5, 2, 3, 4, 6, 8, 12];
@@ -158,7 +179,7 @@ function siteBench({TEXT, fill, num, el, button, called, still, tiles, years, be
   // what is said of a shape, on the page and in the files: [name, text, number, unit]
   const roughly = () => approximate ? '≈ ' : '', wind = a => TEXT.winds.split(' ')[Math.round(a / 22.5) % 16], metres = (v, d = 1) => v < 1000 ? fill(TEXT.metres, {d: num(v, d)}) : fill(TEXT.kilometres, {d: num(v / 1000, 3)}), surface = v => v < 1e4 ? fill(TEXT.squares, {d: num(v, v < 100 ? 1 : 0)}) : fill(TEXT.hectares, {d: num(v / 1e4, 2)}), fine = () => approximate ? 1 : 2, signed = v => { const h = +Math.abs(v).toFixed(fine()); return (h ? v < 0 ? '−' : '+' : '') + num(h, fine()) + ' m'; }, angle = a => fill(TEXT.degrees, {d: num(a, 0)});
   function facts(s) {
-    const g = stage.ground, V = TEXT.values, q = roughly(); if (!g || !within(s)) return [];
+    if (!stage.ground || !within(s)) return []; const g = stage.beneath(s), V = TEXT.values, q = roughly();
     if (s.kind === 'point') { const h = shapes.height(g, ...s.at[0]) + g.low; return [[here.abroad ? 'WGS 84' : V.position, reading(s.at[0])], [V.altitude, q + num(h, approximate ? 0 : 2) + ' m', h, 'm']]; }
     if (s.kind === 'line') { const m = shapes.line(g, s.at); return [[V.length, metres(m.length), m.length, 'm'], [V.rise, q + signed(m.rise), m.rise, 'm'], [V.slope, `${q}${num(Math.abs(m.degrees), 1)}° (${fill(TEXT.percent, {d: num(Math.abs(m.slope), 1)})})`, Math.abs(m.degrees), '°'], [V.slant, metres(m.slant), m.slant, 'm'], [V.bearing, `${angle(m.bearing)} ${wind(m.bearing)}`, m.bearing, '°'], m.most && Math.abs(m.most.h) >= .05 && [m.most.h > 0 ? V.most : V.least, `${q}${num(Math.abs(m.most.h), fine())} m`, Math.abs(m.most.h), 'm']].filter(Boolean); }
     const m = shapes.area(g, s.at), out = [[V.area, surface(m.area), m.area, 'm²'], [V.round, metres(m.round), m.round, 'm'], [V.box, `${num(m.long, 1)} × ${num(m.wide, 1)} m`], m.long > 1.15 * m.wide && [V.axis, `${angle(m.bearing)} ${wind(m.bearing)}–${wind(m.bearing + 180)}`, m.bearing, '°']];
@@ -179,7 +200,7 @@ function siteBench({TEXT, fill, num, el, button, called, still, tiles, years, be
   function measure() {                                        // the values of the chosen shape, as it is now
     const s = stage.chosen, line = !!s && s.kind === 'line' && s.at.length === 2 && !!stage.ground && within(s); dock.hidden = !line;
     if (line) {
-      const m = {...shapes.line(stage.ground, s.at), rough: approximate}; if (!dock.firstChild) dock.append(el('dl'), el('div', {class: 'graph'}, chart.sheet, el('small')), called(button(() => stage.choose(null), {}, icon(CROSS, 18)), TEXT.back));
+      const m = {...shapes.line(stage.beneath(s), s.at), rough: approximate}; if (!dock.firstChild) dock.append(el('dl'), el('div', {class: 'graph'}, chart.sheet, el('small')), called(button(() => stage.choose(null), {}, icon(CROSS, 18)), TEXT.back));
       dock.firstChild.replaceChildren(...facts(s).map(([k, v]) => el('div', {}, el('dt', {}, k), el('dd', {}, v)))); chart.show(m); dock.querySelector('small').textContent = fill(TEXT.times, {x: chart.steep});
     } else if (s) { const d = drawn.querySelector('.on dl'); if (d) d.replaceWith(values(s)); }
     save();
@@ -196,7 +217,7 @@ function siteBench({TEXT, fill, num, el, button, called, still, tiles, years, be
       stage.picture(words, more).toBlob(b => hand(b, 'image/png', 'png'), 'image/png');
     },
     geojson: () => hand(shapes.geojson(stage.shapes, s => facts(s).map(([k, text, v, unit]) => [k, text, v, unit && text.startsWith('≈') ? '≈ ' + unit : unit]), plane), 'application/geo+json', 'geojson'), kml: () => hand(shapes.kml(stage.shapes, facts, here.caption('')[0], plane), 'application/vnd.google-earth.kml+xml', 'kml'),
-    dxf: () => hand(shapes.dxf(stage.shapes, stage.ground, TEXT.tools, written() || {at: (e, n) => [e - 5e6, n - 5e6]}), 'application/dxf', 'dxf'), csv: () => hand(shapes.csv(stage.shapes, stage.ground, TEXT.columns.map((c, i) => approximate && i === 4 ? '≈ ' + c : c), (1.5).toLocaleString(TEXT.locale).includes(','), plane, written()), 'text/csv', 'csv'),
+    dxf: () => hand(shapes.dxf(stage.shapes, stage.beneath, TEXT.tools, written() || {at: (e, n) => [e - 5e6, n - 5e6]}), 'application/dxf', 'dxf'), csv: () => hand(shapes.csv(stage.shapes, stage.beneath, TEXT.columns.map((c, i) => approximate && i === 4 ? '≈ ' + c : c), (1.5).toLocaleString(TEXT.locale).includes(','), plane, written()), 'text/csv', 'csv'),
     tif: () => hand(shapes.tif(stage.ground, plane), 'image/tiff', 'tif'), stl: () => hand(shapes.stl(stage.ground, stage.up), 'model/stl', 'stl')
   }, NEEDS = ['geojson', 'kml', 'dxf', 'csv'];
   function save() {

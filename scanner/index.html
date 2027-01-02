@@ -538,7 +538,7 @@ const inside = () => room === 'place' || room === 'site';
 let room = '', folded = false;           // folded: the list of an open scan is put away
 const choosing = () => room === 'find' || room === 'choose';
 function enter(name) {
-  takeBack(); withdraw(); app.dataset.room = room = name; app.classList.toggle('folded', folded && name === 'result');
+  takeBack(); if (name !== room) withdraw(); app.dataset.room = room = name; app.classList.toggle('folded', folded && name === 'result');
   ['find', 'say', 'result', 'place', 'earlier', 'more'].forEach(id => { $(id).hidden = !ROOMS[name].includes(id) || id === 'find' && ALONE || id === 'earlier' && !earlier.length; });
   if (bench) bench.panel.hidden = name !== 'site';
   map.keyboard[inside() ? 'disable' : 'enable'](); dress(); rises();
